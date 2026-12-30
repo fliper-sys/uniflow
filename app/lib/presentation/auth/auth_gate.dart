@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/app_config.dart';
 import '../../services/push_notification_service.dart';
+import '../enrolment/enrolment_repository.dart';
 import '../navigation/uniflow_shell.dart';
 import 'auth_screen.dart';
 
@@ -25,6 +26,7 @@ class AuthGate extends StatelessWidget {
         final userId = session.user.id;
         return UniFlowShell(
           email: session.user.email,
+          enrolments: SupabaseEnrolmentRepository(client, userId),
           onSignOut: () async {
             try {
               await PushNotificationService.instance.unregisterUser(userId);

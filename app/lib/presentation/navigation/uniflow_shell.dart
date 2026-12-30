@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../enrolment/enrolment_repository.dart';
+import '../enrolment/enrolment_screen.dart';
 import '../home/home_dashboard.dart';
 
 class UniFlowShell extends StatefulWidget {
@@ -9,11 +11,13 @@ class UniFlowShell extends StatefulWidget {
     required this.email,
     required this.onSignOut,
     required this.onEnableNotifications,
+    this.enrolments,
   });
 
   final String? email;
   final Future<void> Function() onSignOut;
   final Future<bool> Function() onEnableNotifications;
+  final EnrolmentRepository? enrolments;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -43,6 +47,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
             email: widget.email,
             onSignOut: widget.onSignOut,
             onEnableNotifications: widget.onEnableNotifications,
+            enrolments: widget.enrolments,
           ),
           _ => _SectionView(destination: _destinations[_selectedIndex]),
         };
@@ -90,11 +95,13 @@ class _ProfileView extends StatefulWidget {
     required this.email,
     required this.onSignOut,
     required this.onEnableNotifications,
+    required this.enrolments,
   });
 
   final String? email;
   final Future<void> Function() onSignOut;
   final Future<bool> Function() onEnableNotifications;
+  final EnrolmentRepository? enrolments;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -209,6 +216,18 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (widget.enrolments case final enrolments?) ...[
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EnrolmentScreen(repository: enrolments),
+                    ),
+                  ),
+                  icon: const Icon(Icons.school_outlined),
+                  label: const Text('Your programme'),
+                ),
+                const SizedBox(height: 16),
+              ],
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
