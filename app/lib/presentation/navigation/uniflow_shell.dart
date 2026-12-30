@@ -8,6 +8,10 @@ import '../enrolment/enrolment_screen.dart';
 import '../enrolment/review_repository.dart';
 import '../enrolment/review_screen.dart';
 import '../home/home_dashboard.dart';
+import '../market/market_repository.dart';
+import '../market/market_screen.dart';
+import '../subscription/subscription_repository.dart';
+import '../subscription/subscription_screen.dart';
 
 class UniFlowShell extends StatefulWidget {
   const UniFlowShell({
@@ -18,6 +22,8 @@ class UniFlowShell extends StatefulWidget {
     this.enrolments,
     this.reviews,
     this.catalogue,
+    this.market,
+    this.subscriptions,
   });
 
   final String? email;
@@ -26,6 +32,8 @@ class UniFlowShell extends StatefulWidget {
   final EnrolmentRepository? enrolments;
   final ReviewRepository? reviews;
   final CatalogueRepository? catalogue;
+  final MarketRepository? market;
+  final SubscriptionRepository? subscriptions;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -42,25 +50,116 @@ class _UniFlowShellState extends State<UniFlowShell> {
     _Destination('Profile', Icons.person_outline_rounded),
   ];
 
+  Access? _access;
+  bool _accessFailed = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Check again when the student returns from the payment page.
+    _lifecycle = AppLifecycleListener(onResume: _loadAccess);
+    _loadAccess();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadAccess() async {
+    final repository = widget.subscriptions;
+    if (repository == null) return;
+    try {
+      final access = await repository.access();
+      if (mounted) {
+        setState(() {
+          _access = access;
+          _accessFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _accessFailed = true);
+    }
+  }
+
   void _select(int index) => setState(() => _selectedIndex = index);
+
+  /// Everything except the profile needs free or paid access.
+  Widget _gated(Widget child) {
+    final repository = widget.subscriptions;
+    if (repository == null) return child;
+    final access = _access;
+    if (access == null) {
+      return Center(
+        child: _accessFailed
+            ? FilledButton(
+                onPressed: _loadAccess,
+                child: const Text('Try again'),
+              )
+            : const CircularProgressIndicator(),
+      );
+    }
+    if (access.hasAccess) return child;
+    return SubscriptionView(
+      repository: repository,
+      access: access,
+      onRefresh: _loadAccess,
+    );
+  }
+
+  Widget _page() {
+    if (_selectedIndex == 4) {
+      final subscriptions = widget.subscriptions;
+      final access = _access;
+      return _ProfileView(
+        email: widget.email,
+        onSignOut: widget.onSignOut,
+        onEnableNotifications: widget.onEnableNotifications,
+        enrolments: widget.enrolments,
+        reviews: widget.reviews,
+        catalogue: widget.catalogue,
+        onMembership: subscriptions == null || access == null
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(),
+                    body: SubscriptionView(
+                      repository: subscriptions,
+                      access: access,
+                      onRefresh: () async {
+                        await _loadAccess();
+                        if (mounted) Navigator.of(context).pop();
+                      },
+                    ),
+                  ),
+                ),
+              ),
+      );
+    }
+    final market = widget.market;
+    return _gated(switch (_selectedIndex) {
+      0 => HomeDashboard(onNavigate: _select),
+      1 when market != null => MarketScreen(repository: market),
+      _ => _SectionView(destination: _destinations[_selectedIndex]),
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 900;
-        final content = switch (_selectedIndex) {
-          0 => HomeDashboard(onNavigate: _select),
-          4 => _ProfileView(
-            email: widget.email,
-            onSignOut: widget.onSignOut,
-            onEnableNotifications: widget.onEnableNotifications,
-            enrolments: widget.enrolments,
-            reviews: widget.reviews,
-            catalogue: widget.catalogue,
+        final content = AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          switchInCurve: Curves.easeOutCubic,
+          child: KeyedSubtree(
+            key: ValueKey(_selectedIndex),
+            child: _page(),
           ),
-          _ => _SectionView(destination: _destinations[_selectedIndex]),
-        };
+        );
 
         if (isWide) {
           return Scaffold(
@@ -79,20 +178,42 @@ class _UniFlowShellState extends State<UniFlowShell> {
 
         return Scaffold(
           body: SafeArea(child: content),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: _select,
-            height: 68,
-            backgroundColor: AppColors.white,
-            indicatorColor: AppColors.softGreen,
-            destinations: [
-              for (final destination in _destinations)
-                NavigationDestination(
-                  icon: Icon(destination.icon),
-                  selectedIcon: Icon(destination.selectedIcon),
-                  label: destination.label,
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: NavigationBarTheme(
+                  data: NavigationBarThemeData(
+                    iconTheme: WidgetStateProperty.resolveWith(
+                      (states) => IconThemeData(
+                        color: states.contains(WidgetState.selected)
+                            ? AppColors.green
+                            : Colors.white,
+                      ),
+                    ),
+                    labelTextStyle: const WidgetStatePropertyAll(
+                      TextStyle(color: Colors.white, fontSize: 11),
+                    ),
+                  ),
+                  child: NavigationBar(
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: _select,
+                    height: 68,
+                    backgroundColor: AppColors.green,
+                    indicatorColor: AppColors.canvas,
+                    destinations: [
+                      for (final destination in _destinations)
+                        NavigationDestination(
+                          icon: Icon(destination.icon),
+                          selectedIcon: Icon(destination.selectedIcon),
+                          label: destination.label,
+                        ),
+                    ],
+                  ),
                 ),
-            ],
+              ),
+            ),
           ),
         );
       },
@@ -108,6 +229,7 @@ class _ProfileView extends StatefulWidget {
     required this.enrolments,
     required this.reviews,
     required this.catalogue,
+    required this.onMembership,
   });
 
   final String? email;
@@ -116,6 +238,7 @@ class _ProfileView extends StatefulWidget {
   final EnrolmentRepository? enrolments;
   final ReviewRepository? reviews;
   final CatalogueRepository? catalogue;
+  final VoidCallback? onMembership;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -230,6 +353,14 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (widget.onMembership != null) ...[
+                OutlinedButton.icon(
+                  onPressed: widget.onMembership,
+                  icon: const Icon(Icons.eco_outlined),
+                  label: const Text('Membership'),
+                ),
+                const SizedBox(height: 16),
+              ],
               if (widget.enrolments case final enrolments?) ...[
                 OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).push(
