@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../enrolment/catalogue_repository.dart';
+import '../enrolment/catalogue_screen.dart';
 import '../enrolment/enrolment_repository.dart';
 import '../enrolment/enrolment_screen.dart';
 import '../enrolment/review_repository.dart';
@@ -15,6 +17,7 @@ class UniFlowShell extends StatefulWidget {
     required this.onEnableNotifications,
     this.enrolments,
     this.reviews,
+    this.catalogue,
   });
 
   final String? email;
@@ -22,6 +25,7 @@ class UniFlowShell extends StatefulWidget {
   final Future<bool> Function() onEnableNotifications;
   final EnrolmentRepository? enrolments;
   final ReviewRepository? reviews;
+  final CatalogueRepository? catalogue;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -53,6 +57,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
             onEnableNotifications: widget.onEnableNotifications,
             enrolments: widget.enrolments,
             reviews: widget.reviews,
+            catalogue: widget.catalogue,
           ),
           _ => _SectionView(destination: _destinations[_selectedIndex]),
         };
@@ -102,6 +107,7 @@ class _ProfileView extends StatefulWidget {
     required this.onEnableNotifications,
     required this.enrolments,
     required this.reviews,
+    required this.catalogue,
   });
 
   final String? email;
@@ -109,6 +115,7 @@ class _ProfileView extends StatefulWidget {
   final Future<bool> Function() onEnableNotifications;
   final EnrolmentRepository? enrolments;
   final ReviewRepository? reviews;
+  final CatalogueRepository? catalogue;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -237,6 +244,8 @@ class _ProfileViewState extends State<_ProfileView> {
               ],
               if (widget.reviews case final reviews?)
                 ReviewEntry(repository: reviews),
+              if (widget.catalogue case final catalogue?)
+                CatalogueEntry(repository: catalogue),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
