@@ -59,8 +59,9 @@ class _MarketScreenState extends State<MarketScreen> {
     }
     if (all == null) return const Center(child: CircularProgressIndicator());
 
-    final categories = {for (final product in all) product.category}.toList()
-      ..sort();
+    final vendors = {
+      for (final product in all) product.vendor.id: product.vendor,
+    }.values.toList();
     final shown = [
       for (final product in all)
         if ((_category == null || product.category == _category) &&
@@ -117,24 +118,44 @@ class _MarketScreenState extends State<MarketScreen> {
             prefixIcon: Icon(Icons.search_rounded),
           ),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final category in <String?>[null, ...categories])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(category ?? context.tr('All')),
-                    selected: _category == category,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _category = category),
-                  ),
-                ),
-            ],
+        if (vendors.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            context.tr('Shops'),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final vendor in vendors)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      avatar: const Icon(Icons.storefront_outlined, size: 18),
+                      label: Text(vendor.name),
+                      onPressed: () => _open(
+                        context,
+                        VendorScreen(market: _market, vendor: vendor),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Text(
+          context.tr('Categories'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        CategoryBar(
+          products: all,
+          selected: _category,
+          onSelected: (category) => setState(() => _category = category),
         ),
         const SizedBox(height: 12),
         Align(
@@ -149,6 +170,50 @@ class _MarketScreenState extends State<MarketScreen> {
         ProductGrid(market: _market, products: shown),
       ],
     ));
+  }
+}
+
+/// Category chips with the number of products in each.
+class CategoryBar extends StatelessWidget {
+  const CategoryBar({
+    super.key,
+    required this.products,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<Product> products;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = <String, int>{};
+    for (final product in products) {
+      counts.update(product.category, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final category in <String?>[null, ...counts.keys.toList()..sort()])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(
+                  category == null
+                      ? '${context.tr('All')} (${products.length})'
+                      : '$category (${counts[category]})',
+                ),
+                selected: selected == category,
+                showCheckmark: false,
+                onSelected: (_) => onSelected(category),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -450,14 +515,26 @@ class ProductScreen extends StatelessWidget {
   }
 }
 
-class VendorScreen extends StatelessWidget {
+class VendorScreen extends StatefulWidget {
   const VendorScreen({super.key, required this.market, required this.vendor});
 
   final MarketController market;
   final Vendor vendor;
 
   @override
+  State<VendorScreen> createState() => _VendorScreenState();
+}
+
+class _VendorScreenState extends State<VendorScreen> {
+  String? _category;
+
+  @override
   Widget build(BuildContext context) {
+    final vendor = widget.vendor;
+    final products = [
+      for (final product in widget.market.products ?? const <Product>[])
+        if (product.vendor.id == vendor.id) product,
+    ];
     return _MarketPage(
       title: vendor.name,
       children: [
@@ -473,12 +550,21 @@ class VendorScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white70),
           ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+        // Built under the dark market theme, not the caller's theme.
+        Builder(
+          builder: (context) => CategoryBar(
+            products: products,
+            selected: _category,
+            onSelected: (category) => setState(() => _category = category),
+          ),
+        ),
+        const SizedBox(height: 12),
         ProductGrid(
-          market: market,
+          market: widget.market,
           products: [
-            for (final product in market.products ?? const <Product>[])
-              if (product.vendor.id == vendor.id) product,
+            for (final product in products)
+              if (_category == null || product.category == _category) product,
           ],
         ),
       ],

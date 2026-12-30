@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -105,6 +107,24 @@ class SupabaseMarketRepository implements MarketRepository {
   }
 }
 
+/// Random order that takes one product from each vendor in turn, so a vendor
+/// with many products cannot push the others down.
+List<Product> mixByVendor(List<Product> products, [Random? random]) {
+  final byVendor = <String, List<Product>>{};
+  for (final product in products) {
+    byVendor.putIfAbsent(product.vendor.id, () => []).add(product);
+  }
+  final queues = byVendor.values.toList()..shuffle(random);
+  for (final queue in queues) {
+    queue.shuffle(random);
+  }
+  return [
+    for (var turn = 0; queues.any((queue) => turn < queue.length); turn++)
+      for (final queue in queues)
+        if (turn < queue.length) queue[turn],
+  ];
+}
+
 /// Shared by every marketplace screen so favorites stay in step.
 class MarketController extends ChangeNotifier {
   MarketController(this.repository);
@@ -121,7 +141,8 @@ class MarketController extends ChangeNotifier {
     try {
       final loaded = await repository.products();
       favorites = await repository.favoriteIds();
-      products = loaded;
+      // Reshuffled on each load, then steady while the student browses.
+      products = mixByVendor(loaded);
     } catch (_) {
       failed = true;
     }

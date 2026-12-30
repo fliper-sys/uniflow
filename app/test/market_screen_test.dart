@@ -28,8 +28,33 @@ class _FakeRepository implements MarketRepository {
 }
 
 void main() {
+  test('every vendor appears before any vendor repeats', () {
+    Product product(String id, String vendor) => Product(
+      id: id,
+      name: id,
+      category: 'Books',
+      price: 100,
+      vendor: Vendor(id: vendor, name: vendor),
+    );
+    final mixed = mixByVendor([
+      for (var i = 0; i < 5; i++) product('big$i', 'big'),
+      product('b', 'small'),
+      product('c', 'tiny'),
+    ]);
+
+    expect(mixed, hasLength(7));
+    expect(mixed.take(3).map((p) => p.vendor.id).toSet(), {
+      'big',
+      'small',
+      'tiny',
+    });
+  });
+
   testWidgets('favorites a product and opens its vendor', (tester) async {
     final repository = _FakeRepository();
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(home: MarketScreen(repository: repository)),
     );

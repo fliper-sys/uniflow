@@ -118,6 +118,8 @@ const hausa = <String, String>{
   'Shop from\nyour campus': 'Saya daga\nmakarantarka',
   'Search products': 'Nemo kaya',
   'All': 'Duka',
+  'Shops': 'Shaguna',
+  'Categories': 'Rukunoni',
   'Low price first': 'Mafi araha da farko',
   'Nothing here yet.': 'Babu komai tukuna.',
   'Add favorite': 'Saka cikin abubuwan so',
