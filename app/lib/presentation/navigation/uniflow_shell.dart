@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../enrolment/enrolment_repository.dart';
 import '../enrolment/enrolment_screen.dart';
+import '../enrolment/review_repository.dart';
+import '../enrolment/review_screen.dart';
 import '../home/home_dashboard.dart';
 
 class UniFlowShell extends StatefulWidget {
@@ -12,12 +14,14 @@ class UniFlowShell extends StatefulWidget {
     required this.onSignOut,
     required this.onEnableNotifications,
     this.enrolments,
+    this.reviews,
   });
 
   final String? email;
   final Future<void> Function() onSignOut;
   final Future<bool> Function() onEnableNotifications;
   final EnrolmentRepository? enrolments;
+  final ReviewRepository? reviews;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -48,6 +52,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
             onSignOut: widget.onSignOut,
             onEnableNotifications: widget.onEnableNotifications,
             enrolments: widget.enrolments,
+            reviews: widget.reviews,
           ),
           _ => _SectionView(destination: _destinations[_selectedIndex]),
         };
@@ -96,12 +101,14 @@ class _ProfileView extends StatefulWidget {
     required this.onSignOut,
     required this.onEnableNotifications,
     required this.enrolments,
+    required this.reviews,
   });
 
   final String? email;
   final Future<void> Function() onSignOut;
   final Future<bool> Function() onEnableNotifications;
   final EnrolmentRepository? enrolments;
+  final ReviewRepository? reviews;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -228,6 +235,8 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
                 const SizedBox(height: 16),
               ],
+              if (widget.reviews case final reviews?)
+                ReviewEntry(repository: reviews),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
