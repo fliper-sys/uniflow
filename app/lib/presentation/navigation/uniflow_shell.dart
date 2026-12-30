@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_controller.dart';
 import '../airtime/airtime_screen.dart';
@@ -111,7 +112,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
         child: _accessFailed
             ? FilledButton(
                 onPressed: _loadAccess,
-                child: const Text('Try again'),
+                child: Text(context.tr('Try again')),
               )
             : const CircularProgressIndicator(),
       );
@@ -234,7 +235,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
                         NavigationDestination(
                           icon: Icon(destination.icon),
                           selectedIcon: Icon(destination.selectedIcon),
-                          label: destination.label,
+                          label: context.tr(destination.label),
                         ),
                     ],
                   ),
@@ -329,26 +330,39 @@ class _ProfileViewState extends State<_ProfileView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Your profile',
+                context.tr('Your profile'),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 8),
               Text(
-                'Account and device settings',
+                context.tr('Account and device settings'),
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 24),
               ValueListenableBuilder<ThemeMode>(
                 valueListenable: ThemeController.mode,
                 builder: (context, mode, _) => SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
-                    ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                  segments: [
+                    ButtonSegment(value: ThemeMode.system, label: Text(context.tr('Auto'))),
+                    ButtonSegment(value: ThemeMode.light, label: Text(context.tr('Light'))),
+                    ButtonSegment(value: ThemeMode.dark, label: Text(context.tr('Dark'))),
                   ],
                   selected: {mode},
                   onSelectionChanged: (value) =>
                       ThemeController.set(value.first),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ValueListenableBuilder<String>(
+                valueListenable: LanguageController.language,
+                builder: (context, language, _) => SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'en', label: Text('English')),
+                    ButtonSegment(value: 'ha', label: Text('Hausa')),
+                  ],
+                  selected: {language},
+                  onSelectionChanged: (value) =>
+                      LanguageController.set(value.first),
                 ),
               ),
               const SizedBox(height: 16),
@@ -376,7 +390,7 @@ class _ProfileViewState extends State<_ProfileView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Signed in with email',
+                            context.tr('Signed in with email'),
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.w700,
@@ -398,7 +412,7 @@ class _ProfileViewState extends State<_ProfileView> {
                 OutlinedButton.icon(
                   onPressed: widget.onMembership,
                   icon: const Icon(Icons.eco_outlined),
-                  label: const Text('Membership'),
+                  label: Text(context.tr('Membership')),
                 ),
                 const SizedBox(height: 16),
               ],
@@ -410,7 +424,7 @@ class _ProfileViewState extends State<_ProfileView> {
                     ),
                   ),
                   icon: const Icon(Icons.school_outlined),
-                  label: const Text('Your programme'),
+                  label: Text(context.tr('Your programme')),
                 ),
                 const SizedBox(height: 16),
               ],
@@ -429,7 +443,7 @@ class _ProfileViewState extends State<_ProfileView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Notifications',
+                      context.tr('Notifications'),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w700,
@@ -437,19 +451,19 @@ class _ProfileViewState extends State<_ProfileView> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      'Enable campus updates on this device.',
+                      context.tr('Enable campus updates on this device.'),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _enableNotifications,
                       icon: const Icon(Icons.notifications_active_outlined),
-                      label: const Text('Enable notifications'),
+                      label: Text(context.tr('Enable notifications')),
                     ),
                     if (_notice != null) ...[
                       const SizedBox(height: 8),
                       Text(
-                        _notice!,
+                        context.tr(_notice!),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
@@ -460,7 +474,7 @@ class _ProfileViewState extends State<_ProfileView> {
               OutlinedButton.icon(
                 onPressed: _busy ? null : _signOut,
                 icon: const Icon(Icons.logout_rounded),
-                label: const Text('Sign out'),
+                label: Text(context.tr('Sign out')),
               ),
             ],
           ),
@@ -507,7 +521,7 @@ class _SideNavigation extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(24, 16, 20, 22),
               child: Text(
-                'Your campus. Your world.',
+                context.tr('Your campus. Your world.'),
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
               ),
             ),
@@ -552,7 +566,7 @@ class _SideNavItem extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    destination.label,
+                    context.tr(destination.label),
                     style: TextStyle(
                       color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -587,12 +601,12 @@ class _SectionView extends StatelessWidget {
               Icon(destination.selectedIcon, size: 40, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 18),
               Text(
-                destination.label,
+                context.tr(destination.label),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 10),
               Text(
-                '${destination.label} is part of the UniFlow MVP. This space will open as its first workflow is ready.',
+                context.tr('This space will open as its first workflow is ready.'),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),

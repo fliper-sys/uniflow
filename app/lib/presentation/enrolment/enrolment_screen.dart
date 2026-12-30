@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import 'enrolment_repository.dart';
 
@@ -135,7 +136,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Your programme')),
+      appBar: AppBar(title: Text(context.tr('Your programme'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -169,28 +170,28 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
         ),
         const SizedBox(height: 6),
         Text(switch (enrolment.status) {
-          'approved' => 'Your enrolment is approved.',
-          'rejected' => 'Your request was not approved. You can send a new one.',
-          'suspended' => 'Your enrolment is suspended.',
-          _ => 'Your request is waiting for review.',
+          'approved' => context.tr('Your enrolment is approved.'),
+          'rejected' => context.tr('Your request was not approved. You can send a new one.'),
+          'suspended' => context.tr('Your enrolment is suspended.'),
+          _ => context.tr('Your request is waiting for review.'),
         }),
         const SizedBox(height: 20),
       ],
       if (enrolment == null || enrolment.status == 'rejected') ...[
         _picker(
-          label: 'Institution',
+          label: context.tr('Institution'),
           value: _institutionId,
           options: _institutions,
           onChanged: _selectInstitution,
         ),
         if (catalogue != null && catalogue.programmes.isEmpty)
-          const Text(
-            'No programmes have been published for this institution yet.',
+          Text(
+            context.tr('No programmes have been published for this institution yet.'),
           ),
         if (catalogue != null && catalogue.programmes.isNotEmpty) ...[
           if (catalogue.departments.isNotEmpty)
             _picker(
-              label: 'Department (optional filter)',
+              label: context.tr('Department (optional filter)'),
               value: _departmentId,
               options: catalogue.departments,
               onChanged: (id) {
@@ -200,7 +201,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
             ),
           _picker(
             key: ValueKey('programme-$_departmentId'),
-            label: 'Programme',
+            label: context.tr('Programme'),
             value: _programmeId,
             options: programmes,
             onChanged: _selectProgramme,
@@ -208,7 +209,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
           if (_levels.isNotEmpty)
             _picker(
               key: ValueKey('level-$_programmeId'),
-              label: 'Level',
+              label: context.tr('Level'),
               value: _levelId,
               options: _levels,
               onChanged: (id) => setState(() => _levelId = id),
@@ -217,15 +218,15 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
             onPressed: _busy || _programmeId == null || levelMissing
                 ? null
                 : _submit,
-            child: const Text('Submit for review'),
+            child: Text(context.tr('Submit for review')),
           ),
         ],
       ],
       if (_error != null) ...[
         const SizedBox(height: 14),
-        Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+        Text(context.tr(_error!), style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         if (_institutions.isEmpty)
-          TextButton(onPressed: _load, child: const Text('Try again')),
+          TextButton(onPressed: _load, child: Text(context.tr('Try again'))),
       ],
     ];
   }

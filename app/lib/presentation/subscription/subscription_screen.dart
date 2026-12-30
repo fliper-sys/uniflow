@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import 'subscription_repository.dart';
 
@@ -52,14 +53,14 @@ class _SubscriptionViewState extends State<SubscriptionView> {
     String day(DateTime date) => '${date.day}/${date.month}/${date.year}';
     final now = DateTime.now();
     if (paid != null && paid.isAfter(now)) {
-      return 'Subscribed until ${day(paid)}';
+      return '${context.tr('Subscribed until')} ${day(paid)}';
     }
     if (trial != null && trial.isAfter(now)) {
-      return 'Free access until ${day(trial)}';
+      return '${context.tr('Free access until')} ${day(trial)}';
     }
-    return access.hasAccess
-        ? 'Administrator access'
-        : 'Your free access has ended';
+    return context.tr(
+      access.hasAccess ? 'Administrator access' : 'Your free access has ended',
+    );
   }
 
   @override
@@ -74,7 +75,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
           children: [
             Icon(Icons.eco_rounded, size: 44, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 12),
-            Text('UniFlow membership', style: titles.headlineMedium),
+            Text(context.tr('UniFlow membership'), style: titles.headlineMedium),
             const SizedBox(height: 6),
             Text(_status, style: titles.bodyLarge),
             const SizedBox(height: 20),
@@ -86,8 +87,8 @@ class _SubscriptionViewState extends State<SubscriptionView> {
                   borderRadius: BorderRadius.circular(20),
                   child: ListTile(
                     onTap: () => setState(() => _months = months),
-                    title: Text('$months months · ₦${months * 200}'),
-                    subtitle: const Text('₦200 a month, paid once'),
+                    title: Text('$months ${context.tr('months')} · ₦${months * 200}'),
+                    subtitle: Text(context.tr('₦200 a month, paid once')),
                     trailing: Icon(
                       _months == months
                           ? Icons.check_circle_rounded
@@ -99,13 +100,13 @@ class _SubscriptionViewState extends State<SubscriptionView> {
               ),
             FilledButton(
               onPressed: _busy ? null : _pay,
-              child: Text('Pay ₦${_months * 200}'),
+              child: Text('${context.tr('Pay')} ₦${_months * 200}'),
             ),
             TextButton(
               onPressed: widget.onRefresh,
-              child: const Text('I have paid, refresh'),
+              child: Text(context.tr('I have paid, refresh')),
             ),
-            if (_error != null) Text(_error!, textAlign: TextAlign.center),
+            if (_error != null) Text(context.tr(_error!), textAlign: TextAlign.center),
           ],
         ),
       ),

@@ -4,6 +4,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
+import 'l10n/language.dart';
 import 'presentation/auth/auth_callback_screen.dart';
 import 'presentation/auth/auth_gate.dart';
 import 'theme/app_theme.dart';
@@ -13,6 +14,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (kIsWeb) usePathUrlStrategy();
   await ThemeController.load();
+  await LanguageController.load();
 
   if (AppConfig.hasSupabaseConfig) {
     try {
@@ -44,6 +46,7 @@ class UniFlowApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: mode,
+        builder: (context, child) => LanguageScope(child: child!),
         initialRoute: kIsWeb ? Uri.base.path : '/',
         onGenerateInitialRoutes: (initialRoute) => [
           MaterialPageRoute<void>(

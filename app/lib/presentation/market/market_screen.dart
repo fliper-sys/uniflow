@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import 'market_repository.dart';
 
@@ -22,6 +23,7 @@ class _MarketScreenState extends State<MarketScreen> {
     ..load();
   String _query = '';
   String? _category;
+  bool _cheapestFirst = false;
 
   @override
   void dispose() {
@@ -51,7 +53,7 @@ class _MarketScreenState extends State<MarketScreen> {
       return Center(
         child: FilledButton(
           onPressed: _market.load,
-          child: const Text('Try again'),
+          child: Text(context.tr('Try again')),
         ),
       );
     }
@@ -65,20 +67,24 @@ class _MarketScreenState extends State<MarketScreen> {
             product.name.toLowerCase().contains(_query.toLowerCase()))
           product,
     ];
+    if (_cheapestFirst) shown.sort((a, b) => a.price.compareTo(b.price));
 
-    return ListView(
+    return RefreshIndicator(
+      onRefresh: _market.load,
+      child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(20),
       children: [
         Row(
           children: [
             Expanded(
               child: Text(
-                'Campus market',
+                context.tr('Campus market'),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
             ),
             IconButton(
-              tooltip: 'Favorites',
+              tooltip: context.tr('Favorites'),
               onPressed: () => _open(context, FavoritesScreen(market: _market)),
               icon: const Icon(Icons.favorite_border_rounded),
             ),
@@ -93,8 +99,8 @@ class _MarketScreenState extends State<MarketScreen> {
             ),
             borderRadius: BorderRadius.circular(22),
           ),
-          child: const Text(
-            'Shop from\nyour campus',
+          child: Text(
+            context.tr('Shop from\nyour campus'),
             style: TextStyle(
               color: AppColors.lime,
               fontSize: 24,
@@ -106,8 +112,8 @@ class _MarketScreenState extends State<MarketScreen> {
         const SizedBox(height: 16),
         TextField(
           onChanged: (value) => setState(() => _query = value),
-          decoration: const InputDecoration(
-            hintText: 'Search products',
+          decoration: InputDecoration(
+            hintText: context.tr('Search products'),
             prefixIcon: Icon(Icons.search_rounded),
           ),
         ),
@@ -121,7 +127,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(category ?? 'All'),
+                    label: Text(category ?? context.tr('All')),
                     selected: _category == category,
                     showCheckmark: false,
                     onSelected: (_) => setState(() => _category = category),
@@ -131,9 +137,18 @@ class _MarketScreenState extends State<MarketScreen> {
           ),
         ),
         const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilterChip(
+            label: Text(context.tr('Low price first')),
+            selected: _cheapestFirst,
+            onSelected: (value) => setState(() => _cheapestFirst = value),
+          ),
+        ),
+        const SizedBox(height: 12),
         ProductGrid(market: _market, products: shown),
       ],
-    );
+    ));
   }
 }
 
@@ -146,9 +161,9 @@ class ProductGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (products.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(32),
-        child: Text('Nothing here yet.', textAlign: TextAlign.center),
+        child: Text(context.tr('Nothing here yet.'), textAlign: TextAlign.center),
       );
     }
     return GridView.builder(
@@ -278,7 +293,7 @@ class FavoriteButton extends StatelessWidget {
       builder: (context, _) {
         final favorite = market.favorites.contains(id);
         return IconButton(
-          tooltip: favorite ? 'Remove favorite' : 'Add favorite',
+          tooltip: favorite ? context.tr('Remove favorite') : context.tr('Add favorite'),
           onPressed: () => market.toggle(id),
           icon: AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
@@ -366,7 +381,7 @@ class ProductScreen extends StatelessWidget {
           foregroundColor: AppColors.night,
         ),
         onPressed: product.vendor.whatsapp == null ? null : _message,
-        child: const Text('Message vendor'),
+        child: Text(context.tr('Message vendor')),
       ),
       children: [
         ClipRRect(
@@ -481,7 +496,7 @@ class FavoritesScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: market,
       builder: (context, _) => _MarketPage(
-        title: 'Favorites',
+        title: context.tr('Favorites'),
         children: [
           ProductGrid(
             market: market,

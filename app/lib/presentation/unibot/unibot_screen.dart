@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/language.dart';
+
 import 'unibot_repository.dart';
 
 const _services = <(String, String, IconData)>[
@@ -83,6 +85,12 @@ class _UniBotScreenState extends State<UniBotScreen> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
         ),
+        if (widget.history.isNotEmpty)
+          TextButton.icon(
+            onPressed: _busy ? null : () => setState(widget.history.clear),
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(context.tr('New chat')),
+          ),
         SizedBox(
           height: 48,
           child: ListView(
@@ -95,7 +103,7 @@ class _UniBotScreenState extends State<UniBotScreen> {
                   child: ChoiceChip(
                     avatar: Icon(icon, size: 18),
                     showCheckmark: false,
-                    label: Text(label),
+                    label: Text(context.tr(label)),
                     selected: _service == id,
                     onSelected: (_) => setState(() => _service = id),
                   ),
@@ -105,7 +113,25 @@ class _UniBotScreenState extends State<UniBotScreen> {
         ),
         Expanded(
           child: widget.history.isEmpty
-              ? const Center(child: Text('Pick a service and type below.'))
+              ? Center(
+                  child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(context.tr('Pick a service and type below.')),
+                      const SizedBox(height: 16),
+                      for (final starter in const [
+                        'Explain photosynthesis',
+                        'Plan my exam week',
+                        'Quiz me on cell biology',
+                      ])
+                        ActionChip(
+                          label: Text(context.tr(starter)),
+                          onPressed: () => _input.text = context.tr(starter),
+                        ),
+                    ],
+                  ),
+                ))
               : ListView.builder(
                   reverse: true,
                   padding: const EdgeInsets.all(16),
@@ -140,7 +166,7 @@ class _UniBotScreenState extends State<UniBotScreen> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(_error!),
+            child: Text(context.tr(_error!)),
           ),
         Padding(
           padding: const EdgeInsets.all(12),
@@ -150,13 +176,13 @@ class _UniBotScreenState extends State<UniBotScreen> {
             maxLines: 4,
             maxLength: 4000,
             decoration: InputDecoration(
-              hintText: 'Type your question',
+              hintText: context.tr('Type your question'),
               counterText: '',
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(28),
               ),
               suffixIcon: IconButton(
-                tooltip: 'Send',
+                tooltip: context.tr('Send'),
                 onPressed: _busy ? null : _send,
                 icon: const Icon(Icons.send_rounded),
               ),

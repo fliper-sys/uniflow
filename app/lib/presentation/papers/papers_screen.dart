@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/language.dart';
 import '../unibot/unibot_repository.dart';
 import '../unibot/unibot_screen.dart';
 import 'papers_repository.dart';
@@ -21,12 +22,13 @@ class _PapersScreenState extends State<PapersScreen> {
 
   Future<void> _view(String path) async {
     final messenger = ScaffoldMessenger.of(context);
+    final failure = context.tr('We could not open this paper.');
     try {
       final link = await widget.repository.fileLink(path);
       if (!await launchUrl(link)) throw StateError('Not opened');
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('We could not open this paper.')),
+        SnackBar(content: Text(failure)),
       );
     }
   }
@@ -52,7 +54,7 @@ class _PapersScreenState extends State<PapersScreen> {
   Widget build(BuildContext context) {
     final unibot = widget.unibot;
     return Scaffold(
-      appBar: AppBar(title: const Text('Past questions')),
+      appBar: AppBar(title: Text(context.tr('Past questions'))),
       body: FutureBuilder<List<PastPaper>>(
         future: _papers,
         builder: (context, snapshot) {
@@ -62,7 +64,7 @@ class _PapersScreenState extends State<PapersScreen> {
                 onPressed: () => setState(() {
                   _papers = widget.repository.papers();
                 }),
-                child: const Text('Try again'),
+                child: Text(context.tr('Try again')),
               ),
             );
           }
@@ -78,18 +80,27 @@ class _PapersScreenState extends State<PapersScreen> {
                   .contains(query))
                 paper,
           ];
-          return ListView(
+          return RefreshIndicator(
+            onRefresh: () async {
+              final next = widget.repository.papers();
+              setState(() {
+                _papers = next;
+              });
+              await next;
+            },
+            child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
               TextField(
                 onChanged: (value) => setState(() => _query = value),
-                decoration: const InputDecoration(
-                  hintText: 'Search course code, title or year',
+                decoration: InputDecoration(
+                  hintText: context.tr('Search course code, title or year'),
                   prefixIcon: Icon(Icons.search_rounded),
                 ),
               ),
               const SizedBox(height: 12),
-              if (shown.isEmpty) const Text('No papers found.'),
+              if (shown.isEmpty) Text(context.tr('No papers found.')),
               for (final paper in shown)
                 Card(
                   child: ExpansionTile(
@@ -108,13 +119,13 @@ class _PapersScreenState extends State<PapersScreen> {
                             onPressed: paper.filePath == null
                                 ? null
                                 : () => _view(paper.filePath!),
-                            child: const Text('View paper'),
+                            child: Text(context.tr('View paper')),
                           ),
                           FilledButton(
                             onPressed: unibot == null || !paper.hasText
                                 ? null
                                 : () => _ask(unibot, paper),
-                            child: const Text('Ask UniBot'),
+                            child: Text(context.tr('Ask UniBot')),
                           ),
                         ],
                       ),
@@ -122,7 +133,7 @@ class _PapersScreenState extends State<PapersScreen> {
                   ),
                 ),
             ],
-          );
+          ));
         },
       ),
     );

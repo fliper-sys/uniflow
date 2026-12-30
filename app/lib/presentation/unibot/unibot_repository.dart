@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../l10n/language.dart';
+
 class ChatMessage {
   const ChatMessage(this.text, {required this.fromUser});
 
@@ -30,6 +32,7 @@ class SupabaseUniBotRepository implements UniBotRepository {
       'unibot',
       body: {
         'service': service,
+        'language': LanguageController.language.value,
         'paperId': paperId,
         'messages': [
           for (final message in history)

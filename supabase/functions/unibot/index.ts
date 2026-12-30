@@ -50,7 +50,8 @@ Deno.serve(async (request) => {
 
   let system = "You are UniBot, a study helper for Nigerian students. Be clear and brief. " +
     "Say when you are unsure. Help students learn; do not help cheat in a live exam. " +
-    (services[input.service] ?? services.ask);
+    (services[input.service] ?? services.ask) +
+    (input.language === "ha" ? " Reply in Hausa." : "");
 
   if (typeof input.paperId === "string") {
     const { data: paper } = await db.from("past_papers")

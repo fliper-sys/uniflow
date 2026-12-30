@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/language.dart';
+
 const _networks = ['MTN', 'Airtel', 'Glo', '9mobile'];
 const _amounts = [100, 200, 500, 1000, 2000];
 
@@ -21,18 +23,18 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Airtime & data'),
-          bottom: const TabBar(
+          title: Text(context.tr('Airtime & data')),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Airtime'),
-              Tab(text: 'Data'),
+              Tab(text: context.tr('Airtime')),
+              Tab(text: context.tr('Data')),
             ],
           ),
         ),
         body: TabBarView(
           children: [
             _form([
-              const Text('Amount'),
+              Text(context.tr('Amount')),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -46,8 +48,8 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
                 ],
               ),
             ]),
-            _form(const [
-              Text('Data bundles will appear once a provider is connected.'),
+            _form([
+              Text(context.tr('Data bundles will appear once a provider is connected.')),
             ]),
           ],
         ),
@@ -72,20 +74,20 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        const TextField(
+        TextField(
           keyboardType: TextInputType.phone,
           maxLength: 11,
           decoration: InputDecoration(
-            labelText: 'Phone number',
+            labelText: context.tr('Phone number'),
             border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 8),
         ...choices,
         const SizedBox(height: 24),
-        const FilledButton(
+        FilledButton(
           onPressed: null,
-          child: Text('Purchases coming soon'),
+          child: Text(context.tr('Purchases coming soon')),
         ),
       ],
     );
