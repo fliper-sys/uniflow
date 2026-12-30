@@ -1,6 +1,6 @@
 # UniFlow Flutter app
 
-This Flutter application targets Android, iOS and web. It contains the responsive UniFlow shell and student dashboard; Supabase client configuration is passed at build or launch time using `SUPABASE_URL` and `SUPABASE_ANON_KEY` Dart defines.
+This Flutter application targets Android, iOS and web. It contains the responsive UniFlow shell and student dashboard; Supabase client configuration is passed at build or launch time using `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` Dart defines.
 
 From the `uniflow` directory, run:
 
@@ -9,7 +9,7 @@ cd app
 flutter pub get
 ```
 
-From the repository root, copy `dart_defines.example.json` to `dart_defines.json` and enter the Supabase project URL and public anon/publishable key. The local file is Git-ignored. Then, from `app/`, run:
+From the repository root, copy `dart_defines.example.json` to `dart_defines.json` and enter the Supabase project URL and public publishable key. The local file is Git-ignored. Then, from `app/`, run:
 
 ```sh
 flutter run -d chrome --dart-define-from-file=../dart_defines.json

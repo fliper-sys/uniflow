@@ -1,6 +1,8 @@
 abstract final class AppConfig {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const supabasePublishableKey = String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+  );
   static const firebaseMessagingEnabled = bool.fromEnvironment(
     'FIREBASE_MESSAGING_ENABLED',
     defaultValue: false,
@@ -9,5 +11,5 @@ abstract final class AppConfig {
   static bool supabaseInitialized = false;
 
   static bool get hasSupabaseConfig =>
-      supabaseUrl.startsWith('https://') && supabaseAnonKey.isNotEmpty;
+      supabaseUrl.startsWith('https://') && supabasePublishableKey.isNotEmpty;
 }

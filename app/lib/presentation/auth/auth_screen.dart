@@ -388,7 +388,7 @@ class _SetupNotice extends StatelessWidget {
           SizedBox(width: 11),
           Expanded(
             child: Text(
-              'Connect a Supabase project with SUPABASE_URL and SUPABASE_ANON_KEY before creating or signing in to an account.',
+              'Connect a Supabase project with SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY before creating or signing in to an account.',
               style: TextStyle(
                 color: Color(0xFF493A1B),
                 fontSize: 12,

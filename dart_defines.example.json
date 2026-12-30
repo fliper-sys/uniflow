@@ -1,5 +1,5 @@
 {
-  "SUPABASE_URL": "https://your-project.supabase.co",
-  "SUPABASE_ANON_KEY": "your-supabase-anon-or-publishable-key",
+  "SUPABASE_URL": "https://kkjaajmkwnxhwrzivbgo.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "your-supabase-publishable-key",
   "FIREBASE_MESSAGING_ENABLED": "false"
 }

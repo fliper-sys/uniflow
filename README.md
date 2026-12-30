@@ -18,13 +18,13 @@ cd app
 flutter pub get
 ```
 
-Copy `dart_defines.example.json` to `dart_defines.json` in the repository root and replace the placeholders with the project URL and public anon/publishable key from Supabase Project Settings → API. `dart_defines.json` is ignored by Git. Run Flutter from `app/`:
+Copy `dart_defines.example.json` to `dart_defines.json` in the repository root and replace the placeholders with the project URL and publishable key from Supabase Project Settings → API. `dart_defines.json` is ignored by Git. Run Flutter from `app/`:
 
 ```sh
 flutter run -d chrome --dart-define-from-file=../dart_defines.json
 ```
 
-Run Android/iOS using a configured emulator or device with the same `--dart-define-from-file` option. The URL and anon/publishable key are client configuration, not secrets; never put a service-role/secret key, OpenAI key, or payment-provider secret in this file or pass it through Dart defines. Protect data with Supabase Row Level Security and policies. Email confirmation and password-reset redirect URLs must also be configured in the Supabase Auth dashboard.
+Run Android/iOS using a configured emulator or device with the same `--dart-define-from-file` option. The URL and publishable key are client configuration, not secrets; never put a service-role/secret key, OpenAI key, or payment-provider secret in this file or pass it through Dart defines. Protect data with Supabase Row Level Security and policies. Email confirmation and password-reset redirect URLs must also be configured in the Supabase Auth dashboard.
 
 For Android/iOS push, create a separate Firebase project/app for UniFlow, add its native Firebase configuration, then run `flutterfire configure`. Do not enable `FIREBASE_MESSAGING_ENABLED=true` until those files are installed. Web push additionally needs Firebase web options and a VAPID key; it remains disabled in this scaffold. Firebase is not used for sign-in.
 
