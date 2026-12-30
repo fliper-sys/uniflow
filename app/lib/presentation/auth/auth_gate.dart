@@ -1,0 +1,42 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/config/app_config.dart';
+import '../../services/push_notification_service.dart';
+import '../navigation/uniflow_shell.dart';
+import 'auth_screen.dart';
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppConfig.supabaseInitialized) {
+      return const AuthScreen(backendReady: false);
+    }
+
+    final client = Supabase.instance.client;
+    return StreamBuilder<AuthState>(
+      stream: client.auth.onAuthStateChange,
+      builder: (context, snapshot) {
+        final session = snapshot.data?.session ?? client.auth.currentSession;
+        if (session == null) return const AuthScreen(backendReady: true);
+
+        final userId = session.user.id;
+        return UniFlowShell(
+          email: session.user.email,
+          onSignOut: () async {
+            try {
+              await PushNotificationService.instance.unregisterUser(userId);
+            } catch (_) {
+              // Sign-out must still complete if notification cleanup is unavailable.
+            }
+            await client.auth.signOut();
+          },
+          onEnableNotifications: () =>
+              PushNotificationService.instance.enableForUser(userId),
+        );
+      },
+    );
+  }
+}

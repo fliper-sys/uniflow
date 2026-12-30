@@ -1,0 +1,451 @@
+import 'package:flutter/material.dart';
+
+import '../../theme/app_theme.dart';
+import '../home/home_dashboard.dart';
+
+class UniFlowShell extends StatefulWidget {
+  const UniFlowShell({
+    super.key,
+    required this.email,
+    required this.onSignOut,
+    required this.onEnableNotifications,
+  });
+
+  final String? email;
+  final Future<void> Function() onSignOut;
+  final Future<bool> Function() onEnableNotifications;
+
+  @override
+  State<UniFlowShell> createState() => _UniFlowShellState();
+}
+
+class _UniFlowShellState extends State<UniFlowShell> {
+  int _selectedIndex = 0;
+
+  static const _destinations = <_Destination>[
+    _Destination('Home', Icons.home_rounded),
+    _Destination('Discover', Icons.explore_outlined),
+    _Destination('UniBot', Icons.auto_awesome_outlined),
+    _Destination('Community', Icons.forum_outlined),
+    _Destination('Profile', Icons.person_outline_rounded),
+  ];
+
+  void _select(int index) => setState(() => _selectedIndex = index);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 900;
+        final content = switch (_selectedIndex) {
+          0 => HomeDashboard(onNavigate: _select),
+          4 => _ProfileView(
+            email: widget.email,
+            onSignOut: widget.onSignOut,
+            onEnableNotifications: widget.onEnableNotifications,
+          ),
+          _ => _SectionView(destination: _destinations[_selectedIndex]),
+        };
+
+        if (isWide) {
+          return Scaffold(
+            body: Row(
+              children: [
+                _SideNavigation(
+                  destinations: _destinations,
+                  selectedIndex: _selectedIndex,
+                  onSelected: _select,
+                ),
+                Expanded(child: content),
+              ],
+            ),
+          );
+        }
+
+        return Scaffold(
+          body: SafeArea(child: content),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _select,
+            height: 68,
+            backgroundColor: AppColors.white,
+            indicatorColor: AppColors.softGreen,
+            destinations: [
+              for (final destination in _destinations)
+                NavigationDestination(
+                  icon: Icon(destination.icon),
+                  selectedIcon: Icon(destination.selectedIcon),
+                  label: destination.label,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ProfileView extends StatefulWidget {
+  const _ProfileView({
+    required this.email,
+    required this.onSignOut,
+    required this.onEnableNotifications,
+  });
+
+  final String? email;
+  final Future<void> Function() onSignOut;
+  final Future<bool> Function() onEnableNotifications;
+
+  @override
+  State<_ProfileView> createState() => _ProfileViewState();
+}
+
+class _ProfileViewState extends State<_ProfileView> {
+  bool _busy = false;
+  String? _notice;
+
+  Future<void> _enableNotifications() async {
+    setState(() {
+      _busy = true;
+      _notice = null;
+    });
+    try {
+      final enabled = await widget.onEnableNotifications();
+      if (mounted) {
+        setState(() {
+          _notice = enabled
+              ? 'Notifications are enabled on this device.'
+              : 'Notification permission was not granted.';
+        });
+      }
+    } on StateError catch (error) {
+      if (mounted) setState(() => _notice = error.message.toString());
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _notice =
+              'We could not enable notifications. Check the Firebase app configuration.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _signOut() async {
+    setState(() => _busy = true);
+    try {
+      await widget.onSignOut();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _notice =
+              'Sign-out could not reach the account service. Try again when connected.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Your profile',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Account and device settings',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 24),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  border: Border.all(color: AppColors.line),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      radius: 22,
+                      backgroundColor: AppColors.softGreen,
+                      child: Icon(
+                        Icons.person_outline_rounded,
+                        color: AppColors.green,
+                      ),
+                    ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Signed in with email',
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            widget.email ?? '',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Notifications',
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Enable campus updates on this device.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _enableNotifications,
+                      icon: const Icon(Icons.notifications_active_outlined),
+                      label: const Text('Enable notifications'),
+                    ),
+                    if (_notice != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _notice!,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _signOut,
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('Sign out'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SideNavigation extends StatelessWidget {
+  const _SideNavigation({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<_Destination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 248,
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        border: Border(right: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 18, 20, 38),
+              child: _Wordmark(),
+            ),
+            for (var index = 0; index < destinations.length; index++)
+              _SideNavItem(
+                destination: destinations[index],
+                selected: selectedIndex == index,
+                onTap: () => onSelected(index),
+              ),
+            const Spacer(),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 16, 20, 22),
+              child: Text(
+                'Your campus. Your world.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SideNavItem extends StatelessWidget {
+  const _SideNavItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _Destination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      child: Material(
+        color: selected ? AppColors.softGreen : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              child: Row(
+                children: [
+                  Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    size: 20,
+                    color: selected ? AppColors.green : AppColors.muted,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    destination.label,
+                    style: TextStyle(
+                      color: selected ? AppColors.green : AppColors.ink,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionView extends StatelessWidget {
+  const _SectionView({required this.destination});
+
+  final _Destination destination;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(destination.selectedIcon, size: 40, color: AppColors.green),
+              const SizedBox(height: 18),
+              Text(
+                destination.label,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '${destination.label} is part of the UniFlow MVP. This space will open as its first workflow is ready.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Wordmark extends StatelessWidget {
+  const _Wordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: AppColors.green,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          alignment: Alignment.center,
+          child: const Text(
+            'U',
+            style: TextStyle(
+              color: AppColors.white,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        const Text(
+          'uniflow',
+          style: TextStyle(
+            color: AppColors.ink,
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.8,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Destination {
+  const _Destination(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+  IconData get selectedIcon => switch (label) {
+    'Home' => Icons.home_rounded,
+    'Discover' => Icons.explore_rounded,
+    'UniBot' => Icons.auto_awesome_rounded,
+    'Community' => Icons.forum_rounded,
+    _ => Icons.person_rounded,
+  };
+}

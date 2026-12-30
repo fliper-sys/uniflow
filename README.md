@@ -1,0 +1,37 @@
+# UniFlow
+
+**Your Campus. Your World.**
+
+UniFlow is an independent, multi-institution student platform. The first planned pilot is Federal College of Animal Health and Production Technology, Vom (FCAHPT Vom). UniFlow is not an official institutional portal and must not imply institutional endorsement without an agreement.
+
+## Active client
+
+`app/` is the Flutter application for Android, iOS and web. It uses Material 3, a responsive student dashboard, and the Supabase Flutter client.
+
+## Requirements and start
+
+- Flutter 3.38 or later with Dart 3.10+
+- A Supabase project for authentication and database-backed flows
+
+```sh
+cd app
+flutter pub get
+```
+
+Copy `dart_defines.example.json` to `dart_defines.json` in the repository root and replace the placeholders with the project URL and public anon/publishable key from Supabase Project Settings → API. `dart_defines.json` is ignored by Git. Run Flutter from `app/`:
+
+```sh
+flutter run -d chrome --dart-define-from-file=../dart_defines.json
+```
+
+Run Android/iOS using a configured emulator or device with the same `--dart-define-from-file` option. The URL and anon/publishable key are client configuration, not secrets; never put a service-role/secret key, OpenAI key, or payment-provider secret in this file or pass it through Dart defines. Protect data with Supabase Row Level Security and policies. Email confirmation and password-reset redirect URLs must also be configured in the Supabase Auth dashboard.
+
+For Android/iOS push, create a separate Firebase project/app for UniFlow, add its native Firebase configuration, then run `flutterfire configure`. Do not enable `FIREBASE_MESSAGING_ENABLED=true` until those files are installed. Web push additionally needs Firebase web options and a VAPID key; it remains disabled in this scaffold. Firebase is not used for sign-in.
+
+## Database setup
+
+Apply SQL files in `supabase/migrations` to a new Supabase project using the Supabase CLI or SQL editor. Then run `supabase/seed/001_fca_hpt_categories.sql`. The seed intentionally includes only the institution and agreed programme category names; the official programme and department catalogue, durations, affiliate-degree details, and academic sessions remain unseeded until verified.
+
+## Current scope
+
+The Flutter app includes email/password sign-in, account creation with email confirmation, password-reset email requests, an auth gate, an auth-user-to-profile database trigger, and private device-token storage policies. Firebase is not an authentication provider: it is an optional push transport, disabled until a UniFlow-specific Firebase app is configured. The institution/programme selection, catalogue CRUD, student verification review, module workflows, UniBot server-side integration, and administration remain to be built. Apply migration `202612280003_auth_and_device_tokens.sql` along with the earlier migrations. See `docs/architecture/decisions.md` for product guardrails.

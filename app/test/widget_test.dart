@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:uniflow/main.dart';
+import 'package:uniflow/presentation/navigation/uniflow_shell.dart';
+
+void main() {
+  testWidgets('configuration is required before authentication actions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const UniFlowApp());
+
+    expect(find.text('Welcome back.'), findsOneWidget);
+    expect(find.textContaining('Connect a Supabase project'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+  });
+
+  testWidgets('registration asks for an account name and consent', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const UniFlowApp());
+    await tester.tap(find.text('New to UniFlow? Create an account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full name'), findsOneWidget);
+    expect(find.text('Confirm password'), findsOneWidget);
+    expect(find.textContaining('I agree to create this account'), findsOneWidget);
+  });
+
+  testWidgets('desktop shell exposes persistent navigation', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UniFlowShell(
+          email: 'student@example.test',
+          onSignOut: () async {},
+          onEnableNotifications: () async => false,
+        ),
+      ),
+    );
+
+    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
+    expect(find.text('UniBot'), findsWidgets);
+  });
+}

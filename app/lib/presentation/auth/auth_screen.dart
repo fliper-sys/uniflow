@@ -1,0 +1,467 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../theme/app_theme.dart';
+import 'auth_repository.dart';
+
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key, required this.backendReady});
+
+  final bool backendReady;
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
+
+  bool _isRegistering = false;
+  bool _consented = false;
+  bool _obscurePassword = true;
+  bool _isBusy = false;
+  String? _notice;
+  bool _noticeIsError = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _email.dispose();
+    _password.dispose();
+    _confirmPassword.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!widget.backendReady || !_formKey.currentState!.validate()) return;
+    if (_isRegistering && !_consented) {
+      setState(() {
+        _notice = 'Confirm account creation to continue.';
+        _noticeIsError = true;
+      });
+      return;
+    }
+
+    setState(() {
+      _isBusy = true;
+      _notice = null;
+    });
+
+    try {
+      final repository = AuthRepository(Supabase.instance.client);
+      if (_isRegistering) {
+        final response = await repository.register(
+          displayName: _name.text,
+          email: _email.text,
+          password: _password.text,
+          phone: _phone.text,
+        );
+        if (!mounted) return;
+        if (response.session == null) {
+          setState(() {
+            _isRegistering = false;
+            _password.clear();
+            _confirmPassword.clear();
+            _notice =
+                'Account created. Check your email to confirm your address, then sign in.';
+            _noticeIsError = false;
+          });
+        }
+      } else {
+        await repository.signIn(email: _email.text, password: _password.text);
+      }
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _notice = _friendlyAuthError(error.message);
+        _noticeIsError = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _notice =
+            'We could not reach the account service. Check your connection and try again.';
+        _noticeIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    if (!widget.backendReady) return;
+    final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() {
+        _notice = 'Enter your email address first, then request a reset link.';
+        _noticeIsError = true;
+      });
+      return;
+    }
+
+    setState(() {
+      _isBusy = true;
+      _notice = null;
+    });
+    try {
+      await AuthRepository(Supabase.instance.client).sendPasswordReset(email);
+      if (mounted) {
+        setState(() {
+          _notice =
+              'If an account uses that address, a password reset link is on its way.';
+          _noticeIsError = false;
+        });
+      }
+    } on AuthException catch (error) {
+      if (mounted) {
+        setState(() {
+          _notice = _friendlyAuthError(error.message);
+          _noticeIsError = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _notice =
+              'We could not send a reset link. Check your connection and try again.';
+          _noticeIsError = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  String _friendlyAuthError(String message) {
+    final normalized = message.toLowerCase();
+    if (normalized.contains('invalid login credentials')) {
+      return 'That email and password do not match. Try again or reset your password.';
+    }
+    if (normalized.contains('already registered') ||
+        normalized.contains('already exists')) {
+      return 'An account already uses this email. Sign in instead.';
+    }
+    if (normalized.contains('password')) {
+      return 'Use a stronger password and try again.';
+    }
+    if (normalized.contains('rate limit')) {
+      return 'Too many attempts. Wait a little before trying again.';
+    }
+    return 'We could not complete that request. Check your details and try again.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 760;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _AuthWordmark(),
+                  SizedBox(height: isWide ? 48 : 36),
+                  Text(
+                    _isRegistering ? 'Make UniFlow yours.' : 'Welcome back.',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isRegistering
+                        ? 'Create an account to start building your campus space.'
+                        : 'Sign in to pick up where campus life left off.',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 23),
+                  if (!widget.backendReady) ...[
+                    const _SetupNotice(),
+                    const SizedBox(height: 18),
+                  ],
+                  if (_notice != null) ...[
+                    _MessageBanner(message: _notice!, isError: _noticeIsError),
+                    const SizedBox(height: 16),
+                  ],
+                  Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_isRegistering) ...[
+                          _field(
+                            controller: _name,
+                            label: 'Full name',
+                            icon: Icons.person_outline_rounded,
+                            textCapitalization: TextCapitalization.words,
+                            validator: (value) =>
+                                (value == null || value.trim().length < 2)
+                                ? 'Enter your name.'
+                                : null,
+                          ),
+                          const SizedBox(height: 14),
+                          _field(
+                            controller: _phone,
+                            label: 'Phone number (optional)',
+                            icon: Icons.phone_outlined,
+                            keyboardType: TextInputType.phone,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        _field(
+                          controller: _email,
+                          label: 'Email address',
+                          icon: Icons.mail_outline_rounded,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: (value) {
+                            final email = value?.trim() ?? '';
+                            return RegExp(
+                                  r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                ).hasMatch(email)
+                                ? null
+                                : 'Enter a valid email address.';
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        _field(
+                          controller: _password,
+                          label: 'Password',
+                          icon: Icons.lock_outline_rounded,
+                          obscureText: _obscurePassword,
+                          suffix: IconButton(
+                            tooltip: _obscurePassword
+                                ? 'Show password'
+                                : 'Hide password',
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                          validator: (value) => (value ?? '').length < 8
+                              ? 'Use at least 8 characters.'
+                              : null,
+                        ),
+                        if (!_isRegistering) ...[
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _isBusy ? null : _resetPassword,
+                              child: const Text('Forgot password?'),
+                            ),
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 14),
+                          _field(
+                            controller: _confirmPassword,
+                            label: 'Confirm password',
+                            icon: Icons.lock_outline_rounded,
+                            obscureText: _obscurePassword,
+                            validator: (value) => value != _password.text
+                                ? 'Passwords do not match.'
+                                : null,
+                          ),
+                          const SizedBox(height: 13),
+                          CheckboxListTile.adaptive(
+                            value: _consented,
+                            onChanged: _isBusy
+                                ? null
+                                : (value) => setState(
+                                    () => _consented = value ?? false,
+                                  ),
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: const Text(
+                              'I agree to create this account and receive an email to verify my address.',
+                              style: TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 13,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 52,
+                          child: FilledButton(
+                            onPressed: _isBusy || !widget.backendReady
+                                ? null
+                                : _submit,
+                            child: _isBusy
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    _isRegistering
+                                        ? 'Create account'
+                                        : 'Sign in',
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Center(
+                          child: TextButton(
+                            onPressed: _isBusy
+                                ? null
+                                : () => setState(() {
+                                    _isRegistering = !_isRegistering;
+                                    _notice = null;
+                                  }),
+                            child: Text(
+                              _isRegistering
+                                  ? 'Already have an account? Sign in'
+                                  : 'New to UniFlow? Create an account',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _field({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    String? Function(String?)? validator,
+    TextInputType? keyboardType,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    bool obscureText = false,
+    Widget? suffix,
+  }) {
+    return TextFormField(
+      controller: controller,
+      validator: validator,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      obscureText: obscureText,
+      autocorrect: false,
+      enabled: !_isBusy,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, size: 20),
+        suffixIcon: suffix,
+      ),
+    );
+  }
+}
+
+class _SetupNotice extends StatelessWidget {
+  const _SetupNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF5DF),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFEAD9A9)),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.link_off_rounded, size: 20, color: Color(0xFF755914)),
+          SizedBox(width: 11),
+          Expanded(
+            child: Text(
+              'Connect a Supabase project with SUPABASE_URL and SUPABASE_ANON_KEY before creating or signing in to an account.',
+              style: TextStyle(
+                color: Color(0xFF493A1B),
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MessageBanner extends StatelessWidget {
+  const _MessageBanner({required this.message, required this.isError});
+
+  final String message;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isError ? const Color(0xFF9C3D38) : AppColors.green;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: isError ? const Color(0xFFFFEEEC) : AppColors.softGreen,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        message,
+        style: TextStyle(color: color, fontSize: 13, height: 1.4),
+      ),
+    );
+  }
+}
+
+class _AuthWordmark extends StatelessWidget {
+  const _AuthWordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.green,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Text(
+            'U',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        const Text(
+          'uniflow',
+          style: TextStyle(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 22,
+            letterSpacing: -0.8,
+          ),
+        ),
+      ],
+    );
+  }
+}
