@@ -108,7 +108,7 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
                             : session != null
                             ? Icons.verified_user_outlined
                             : Icons.link_off_rounded,
-                        color: AppColors.green,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 40,
                       ),
                       const SizedBox(height: 18),

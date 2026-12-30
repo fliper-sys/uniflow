@@ -72,7 +72,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
           shrinkWrap: true,
           padding: const EdgeInsets.all(24),
           children: [
-            const Icon(Icons.eco_rounded, size: 44, color: AppColors.green),
+            Icon(Icons.eco_rounded, size: 44, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 12),
             Text('UniFlow membership', style: titles.headlineMedium),
             const SizedBox(height: 6),
@@ -82,7 +82,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Material(
-                  color: _months == months ? AppColors.softGreen : Colors.white,
+                  color: _months == months ? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(20),
                   child: ListTile(
                     onTap: () => setState(() => _months = months),
@@ -92,7 +92,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
                       _months == months
                           ? Icons.check_circle_rounded
                           : Icons.circle_outlined,
-                      color: AppColors.green,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),

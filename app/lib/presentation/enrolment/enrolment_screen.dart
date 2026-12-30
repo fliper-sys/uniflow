@@ -223,7 +223,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
       ],
       if (_error != null) ...[
         const SizedBox(height: 14),
-        Text(_error!, style: const TextStyle(color: AppColors.ink)),
+        Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         if (_institutions.isEmpty)
           TextButton(onPressed: _load, child: const Text('Try again')),
       ],

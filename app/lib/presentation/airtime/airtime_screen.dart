@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+
+const _networks = ['MTN', 'Airtel', 'Glo', '9mobile'];
+const _amounts = [100, 200, 500, 1000, 2000];
+
+/// Screens only. No money is taken until a top-up provider is connected.
+class AirtimeScreen extends StatefulWidget {
+  const AirtimeScreen({super.key});
+
+  @override
+  State<AirtimeScreen> createState() => _AirtimeScreenState();
+}
+
+class _AirtimeScreenState extends State<AirtimeScreen> {
+  String _network = _networks.first;
+  int? _amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Airtime & data'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Airtime'),
+              Tab(text: 'Data'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _form([
+              const Text('Amount'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final amount in _amounts)
+                    ChoiceChip(
+                      label: Text('₦$amount'),
+                      selected: _amount == amount,
+                      onSelected: (_) => setState(() => _amount = amount),
+                    ),
+                ],
+              ),
+            ]),
+            _form(const [
+              Text('Data bundles will appear once a provider is connected.'),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _form(List<Widget> choices) {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final network in _networks)
+              ChoiceChip(
+                label: Text(network),
+                selected: _network == network,
+                onSelected: (_) => setState(() => _network = network),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const TextField(
+          keyboardType: TextInputType.phone,
+          maxLength: 11,
+          decoration: InputDecoration(
+            labelText: 'Phone number',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...choices,
+        const SizedBox(height: 24),
+        const FilledButton(
+          onPressed: null,
+          child: Text('Purchases coming soon'),
+        ),
+      ],
+    );
+  }
+}

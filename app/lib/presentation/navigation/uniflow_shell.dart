@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../theme/theme_controller.dart';
+import '../airtime/airtime_screen.dart';
 import '../enrolment/catalogue_repository.dart';
 import '../enrolment/catalogue_screen.dart';
 import '../enrolment/enrolment_repository.dart';
@@ -10,8 +12,12 @@ import '../enrolment/review_screen.dart';
 import '../home/home_dashboard.dart';
 import '../market/market_repository.dart';
 import '../market/market_screen.dart';
+import '../papers/papers_repository.dart';
+import '../papers/papers_screen.dart';
 import '../subscription/subscription_repository.dart';
 import '../subscription/subscription_screen.dart';
+import '../unibot/unibot_repository.dart';
+import '../unibot/unibot_screen.dart';
 
 class UniFlowShell extends StatefulWidget {
   const UniFlowShell({
@@ -24,6 +30,8 @@ class UniFlowShell extends StatefulWidget {
     this.catalogue,
     this.market,
     this.subscriptions,
+    this.unibot,
+    this.papers,
   });
 
   final String? email;
@@ -34,6 +42,8 @@ class UniFlowShell extends StatefulWidget {
   final CatalogueRepository? catalogue;
   final MarketRepository? market;
   final SubscriptionRepository? subscriptions;
+  final UniBotRepository? unibot;
+  final PapersRepository? papers;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -41,6 +51,11 @@ class UniFlowShell extends StatefulWidget {
 
 class _UniFlowShellState extends State<UniFlowShell> {
   int _selectedIndex = 0;
+  final _chat = <ChatMessage>[];
+
+  void _push(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
 
   static const _destinations = <_Destination>[
     _Destination('Home', Icons.home_rounded),
@@ -140,8 +155,20 @@ class _UniFlowShellState extends State<UniFlowShell> {
       );
     }
     final market = widget.market;
+    final unibot = widget.unibot;
+    final papers = widget.papers;
     return _gated(switch (_selectedIndex) {
-      0 => HomeDashboard(onNavigate: _select),
+      0 => HomeDashboard(
+        onNavigate: _select,
+        onAirtime: () => _push(const AirtimeScreen()),
+        onPapers: papers == null
+            ? null
+            : () => _push(PapersScreen(repository: papers, unibot: unibot)),
+      ),
+      2 when unibot != null => UniBotScreen(
+        repository: unibot,
+        history: _chat,
+      ),
       1 when market != null => MarketScreen(repository: market),
       _ => _SectionView(destination: _destinations[_selectedIndex]),
     });
@@ -311,22 +338,36 @@ class _ProfileViewState extends State<_ProfileView> {
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 24),
+              ValueListenableBuilder<ThemeMode>(
+                valueListenable: ThemeController.mode,
+                builder: (context, mode, _) => SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+                    ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                  ],
+                  selected: {mode},
+                  onSelectionChanged: (value) =>
+                      ThemeController.set(value.first),
+                ),
+              ),
+              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: AppColors.white,
-                  border: Border.all(color: AppColors.line),
+                  color: Theme.of(context).colorScheme.surface,
+                  border: Border.all(color: Theme.of(context).colorScheme.outline),
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Row(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 22,
-                      backgroundColor: AppColors.softGreen,
+                      backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                       child: Icon(
                         Icons.person_outline_rounded,
-                        color: AppColors.green,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                     const SizedBox(width: 13),
@@ -334,10 +375,10 @@ class _ProfileViewState extends State<_ProfileView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Signed in with email',
                             style: TextStyle(
-                              color: AppColors.ink,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -381,16 +422,16 @@ class _ProfileViewState extends State<_ProfileView> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Notifications',
                       style: TextStyle(
-                        color: AppColors.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -444,9 +485,9 @@ class _SideNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 248,
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(right: BorderSide(color: AppColors.line)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(right: BorderSide(color: Theme.of(context).colorScheme.outline)),
       ),
       child: SafeArea(
         child: Column(
@@ -463,11 +504,11 @@ class _SideNavigation extends StatelessWidget {
                 onTap: () => onSelected(index),
               ),
             const Spacer(),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(24, 16, 20, 22),
               child: Text(
                 'Your campus. Your world.',
-                style: TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
               ),
             ),
           ],
@@ -493,7 +534,7 @@ class _SideNavItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       child: Material(
-        color: selected ? AppColors.softGreen : Colors.transparent,
+        color: selected ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
@@ -507,13 +548,13 @@ class _SideNavItem extends StatelessWidget {
                   Icon(
                     selected ? destination.selectedIcon : destination.icon,
                     size: 20,
-                    color: selected ? AppColors.green : AppColors.muted,
+                    color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 12),
                   Text(
                     destination.label,
                     style: TextStyle(
-                      color: selected ? AppColors.green : AppColors.ink,
+                      color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       fontSize: 14,
                     ),
@@ -543,7 +584,7 @@ class _SectionView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(destination.selectedIcon, size: 40, color: AppColors.green),
+              Icon(destination.selectedIcon, size: 40, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 18),
               Text(
                 destination.label,
@@ -589,10 +630,10 @@ class _Wordmark extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        const Text(
+        Text(
           'uniflow',
           style: TextStyle(
-            color: AppColors.ink,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 21,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.8,

@@ -44,6 +44,40 @@ abstract final class AppTheme {
     );
   }
 
+  static ThemeData get dark {
+    final base = market;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        onPrimary: AppColors.night,
+        surface: AppColors.nightCard,
+        onSurface: AppColors.white,
+        onSurfaceVariant: const Color(0xFFB7C4B4),
+        secondaryContainer: AppColors.moss,
+        outline: AppColors.moss,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: base.filledButtonTheme.style?.copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? AppColors.nightCard
+                : AppColors.lime,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? Colors.white38
+                : AppColors.night,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: base.outlinedButtonTheme.style?.copyWith(
+          foregroundColor: const WidgetStatePropertyAll(AppColors.white),
+          side: const WidgetStatePropertyAll(BorderSide(color: AppColors.moss)),
+        ),
+      ),
+    );
+  }
+
   static ThemeData get light {
     final scheme =
         ColorScheme.fromSeed(
@@ -56,6 +90,8 @@ abstract final class AppTheme {
           surface: AppColors.white,
           onSurface: AppColors.ink,
           outline: AppColors.line,
+          secondaryContainer: AppColors.softGreen,
+          onSurfaceVariant: AppColors.muted,
         );
 
     return ThemeData(

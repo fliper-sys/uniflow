@@ -53,3 +53,20 @@ Set the Paystack webhook URL to `https://<project-ref>.supabase.co/functions/v1/
 ## Adding vendors and products
 
 For now, add them in the Supabase table editor: set a vendor's `status` to `approved` and a product's `status` to `active`. `whatsapp` takes digits with country code, such as `2348012345678`.
+
+## UniBot
+
+```sh
+supabase secrets set OPENAI_API_KEY=your_key OPENAI_MODEL=your_model
+supabase functions deploy unibot
+```
+
+Each student gets 30 questions a day.
+
+## Past question papers
+
+Upload files to the private `past-papers` storage bucket, then add a row in `past_papers` with the same `file_path` and `status` set to `published`. Paste the paper's text into `text_content` so UniBot can answer questions about it.
+
+## Airtime and data
+
+The screens exist, but purchases are disabled until a top-up provider is connected.

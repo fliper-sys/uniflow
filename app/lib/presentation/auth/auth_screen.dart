@@ -282,10 +282,10 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ),
                             contentPadding: EdgeInsets.zero,
                             controlAffinity: ListTileControlAffinity.leading,
-                            title: const Text(
+                            title: Text(
                               'I agree to create this account and receive an email to verify my address.',
                               style: TextStyle(
-                                color: AppColors.ink,
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: 13,
                                 height: 1.4,
                               ),
@@ -410,12 +410,14 @@ class _MessageBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isError ? const Color(0xFF9C3D38) : AppColors.green;
+    final color = isError
+        ? const Color(0xFF9C3D38)
+        : Theme.of(context).colorScheme.onSurface;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: isError ? const Color(0xFFFFEEEC) : AppColors.softGreen,
+        color: isError ? const Color(0xFFFFEEEC) : Theme.of(context).colorScheme.secondaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -452,10 +454,10 @@ class _AuthWordmark extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        const Text(
+        Text(
           'uniflow',
           style: TextStyle(
-            color: AppColors.ink,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w800,
             fontSize: 22,
             letterSpacing: -0.8,
