@@ -1,12 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
+import 'presentation/auth/auth_callback_screen.dart';
 import 'presentation/auth/auth_gate.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) usePathUrlStrategy();
 
   if (AppConfig.hasSupabaseConfig) {
     try {
@@ -34,7 +38,31 @@ class UniFlowApp extends StatelessWidget {
       title: 'UniFlow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const AuthGate(),
+      initialRoute: kIsWeb ? Uri.base.path : '/',
+      onGenerateInitialRoutes: (initialRoute) => [
+        MaterialPageRoute<void>(
+          settings: RouteSettings(name: initialRoute),
+          builder: (_) => initialRoute == '/oauth/consent'
+              ? AuthCallbackScreen(flow: Uri.base.queryParameters['flow'])
+              : const AuthGate(),
+        ),
+      ],
+      onGenerateRoute: (settings) {
+        if (settings.name == '/oauth/consent') {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) =>
+                AuthCallbackScreen(flow: Uri.base.queryParameters['flow']),
+          );
+        }
+        if (settings.name == '/') {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const AuthGate(),
+          );
+        }
+        return null;
+      },
     );
   }
 }

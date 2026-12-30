@@ -21,10 +21,12 @@ flutter pub get
 Copy `dart_defines.example.json` to `dart_defines.json` in the repository root and replace the placeholders with the project URL and publishable key from Supabase Project Settings → API. `dart_defines.json` is ignored by Git. Run Flutter from `app/`:
 
 ```sh
-flutter run -d chrome --dart-define-from-file=../dart_defines.json
+flutter run -d chrome --web-port=3000 --dart-define-from-file=../dart_defines.json
 ```
 
-Run Android/iOS using a configured emulator or device with the same `--dart-define-from-file` option. The URL and publishable key are client configuration, not secrets; never put a service-role/secret key, OpenAI key, or payment-provider secret in this file or pass it through Dart defines. Protect data with Supabase Row Level Security and policies. Email confirmation and password-reset redirect URLs must also be configured in the Supabase Auth dashboard.
+Email confirmation and password recovery return to `/oauth/consent`; the app handles the Supabase callback and lets users set a new password after recovery. Add `http://localhost:3000/oauth/consent` to Supabase Authentication → URL Configuration → Redirect URLs. Set `SUPABASE_AUTH_REDIRECT_URL` to the matching HTTPS callback URL for deployments. For native builds, configure an app-link or custom-scheme URL and allow it in Supabase as well.
+
+Run Android/iOS using a configured emulator or device with the same `--dart-define-from-file` option and an appropriate `SUPABASE_AUTH_REDIRECT_URL`. The URL and publishable key are client configuration, not secrets; never put a service-role/secret key, OpenAI key, or payment-provider secret in this file or pass it through Dart defines. Protect data with Supabase Row Level Security and policies.
 
 For Android/iOS push, create a separate Firebase project/app for UniFlow, add its native Firebase configuration, then run `flutterfire configure`. Do not enable `FIREBASE_MESSAGING_ENABLED=true` until those files are installed. Web push additionally needs Firebase web options and a VAPID key; it remains disabled in this scaffold. Firebase is not used for sign-in.
 

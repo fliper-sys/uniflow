@@ -1,5 +1,6 @@
 {
   "SUPABASE_URL": "https://kkjaajmkwnxhwrzivbgo.supabase.co",
-  "SUPABASE_PUBLISHABLE_KEY": "your-supabase-publishable-key",
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_AKiNmOOOE8QM_MHjesxUTA_pUcB06Qk",
+  "SUPABASE_AUTH_REDIRECT_URL": "http://localhost:3000/oauth/consent",
   "FIREBASE_MESSAGING_ENABLED": "false"
 }

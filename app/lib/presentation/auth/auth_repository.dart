@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/config/app_config.dart';
+
 class AuthRepository {
   AuthRepository(this._client);
 
@@ -24,6 +26,7 @@ class AuthRepository {
     return _client.auth.signUp(
       email: email.trim(),
       password: password,
+      emailRedirectTo: AppConfig.authRedirectUrl(),
       data: {
         'display_name': displayName.trim(),
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
@@ -33,7 +36,10 @@ class AuthRepository {
   }
 
   Future<void> sendPasswordReset(String email) {
-    return _client.auth.resetPasswordForEmail(email.trim());
+    return _client.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: AppConfig.authRedirectUrl(flow: 'recovery'),
+    );
   }
 
   Future<void> signOut() => _client.auth.signOut();
