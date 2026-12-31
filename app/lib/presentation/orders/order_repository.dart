@@ -39,6 +39,10 @@ class Order {
     this.acceptedAt,
     this.sentAt,
     this.closedAt,
+    this.payBefore = false,
+    this.payDetails,
+    this.buyerPaidAt,
+    this.paymentConfirmedAt,
   });
 
   final String id;
@@ -56,6 +60,10 @@ class Order {
   final DateTime? acceptedAt;
   final DateTime? sentAt;
   final DateTime? closedAt;
+  final bool payBefore;
+  final String? payDetails;
+  final DateTime? buyerPaidAt;
+  final DateTime? paymentConfirmedAt;
 
   int get total => itemsTotal + deliveryFee;
 
@@ -73,7 +81,14 @@ abstract interface class OrderRepository {
     required Map<String, int> quantities,
     required String address,
     required String phone,
+    bool payBefore = false,
   });
+
+  /// The mode is on_delivery, before or both. Details come back to the owner only.
+  Future<(String, String?)> paymentSettings(String vendorId);
+  Future<void> setPayment(String mode, String details);
+  Future<void> markPaid(String orderId);
+  Future<void> confirmPayment(String orderId);
 
   /// The student's purchases, or one shop's sales when [shopId] is given.
   Future<List<Order>> orders({String? shopId});
@@ -130,6 +145,7 @@ class SupabaseOrderRepository implements OrderRepository {
     required Map<String, int> quantities,
     required String address,
     required String phone,
+    bool payBefore = false,
   }) async {
     await _client.rpc<dynamic>(
       'place_order',
@@ -141,6 +157,7 @@ class SupabaseOrderRepository implements OrderRepository {
         ],
         'delivery_address': address,
         'contact_phone': phone,
+        'method': payBefore ? 'before' : 'on_delivery',
       },
     );
   }
@@ -172,6 +189,10 @@ class SupabaseOrderRepository implements OrderRepository {
           acceptedAt: date(row['accepted_at']),
           sentAt: date(row['sent_at']),
           closedAt: date(row['closed_at']),
+          payBefore: row['payment_method'] == 'before',
+          payDetails: row['pay_details'] as String?,
+          buyerPaidAt: date(row['buyer_paid_at']),
+          paymentConfirmedAt: date(row['payment_confirmed_at']),
           lines: [
             for (final item in row['order_items'] as List<dynamic>)
               OrderLine(
@@ -182,6 +203,42 @@ class SupabaseOrderRepository implements OrderRepository {
           ],
         ),
     ];
+  }
+
+  @override
+  Future<(String, String?)> paymentSettings(String vendorId) async {
+    final shop = await _client
+        .from('vendors')
+        .select('payment_mode')
+        .eq('id', vendorId)
+        .single();
+    final pay = await _client
+        .from('vendor_pay_details')
+        .select('details')
+        .eq('vendor_id', vendorId)
+        .maybeSingle();
+    return (shop['payment_mode'] as String, pay?['details'] as String?);
+  }
+
+  @override
+  Future<void> setPayment(String mode, String details) async {
+    await _client.rpc<void>(
+      'set_payment_options',
+      params: {'mode': mode, 'pay_to': details},
+    );
+  }
+
+  @override
+  Future<void> markPaid(String orderId) async {
+    await _client.rpc<void>('mark_order_paid', params: {'target': orderId});
+  }
+
+  @override
+  Future<void> confirmPayment(String orderId) async {
+    await _client.rpc<void>(
+      'confirm_order_payment',
+      params: {'target': orderId},
+    );
   }
 
   @override

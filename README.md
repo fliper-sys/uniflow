@@ -78,3 +78,5 @@ Students apply under Profile, My shop. Admins approve under Profile, Shop applic
 ## Cart and orders
 
 Vendors set delivery areas, transport cost and delivery time under My shop, and can give each product a discount. Students order one vendor at a time and pay the vendor directly. Order status moves from placed to accepted, on the way and delivered.
+
+Under Payment options, each vendor picks pay on delivery, pay before service, or lets the student choose. Pay before service is a direct transfer to the vendor: the app holds no money and cannot verify it. The student taps "I have paid" and the vendor confirms it in their bank before accepting. A student cannot cancel after paying, so refunds are settled between the two.

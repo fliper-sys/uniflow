@@ -6,6 +6,7 @@ import '../../l10n/language.dart';
 import '../enrolment/enrolment_repository.dart';
 import '../orders/order_repository.dart';
 import '../orders/orders_screen.dart';
+import '../orders/payment_screen.dart';
 import '../orders/zones_screen.dart';
 import 'shop_repository.dart';
 
@@ -325,6 +326,17 @@ class _MyShopScreenState extends State<MyShopScreen> {
           ),
           icon: const Icon(Icons.local_shipping_outlined),
           label: Text(context.tr('Delivery areas')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  PaymentScreen(repository: orders, shopId: shop.id),
+            ),
+          ),
+          icon: const Icon(Icons.payments_outlined),
+          label: Text(context.tr('Payment options')),
         ),
       ],
       const Divider(height: 32),

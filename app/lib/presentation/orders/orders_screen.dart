@@ -46,13 +46,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
-  Future<void> _set(Order order, String status) async {
+  /// [action] is a new order status, or a payment step.
+  Future<void> _set(Order order, String action) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await widget.repository.setStatus(order.id, status);
+      final repository = widget.repository;
+      await switch (action) {
+        'paid' => repository.markPaid(order.id),
+        'confirm' => repository.confirmPayment(order.id),
+        _ => repository.setStatus(order.id, action),
+      };
     } catch (_) {
       _error = 'That did not work. Please try again.';
     }
@@ -62,11 +68,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   List<(String, String)> _actions(Order order) {
+    final unpaid = order.payBefore && order.paymentConfirmedAt == null;
     if (widget.shopId == null) {
-      return [if (order.status == 'placed') ('cancelled', 'Cancel order')];
+      if (order.status != 'placed') return const [];
+      final sent = order.buyerPaidAt != null || !unpaid;
+      return [
+        if (order.payBefore && !sent) ('paid', 'I have paid'),
+        if (order.buyerPaidAt == null && order.paymentConfirmedAt == null)
+          ('cancelled', 'Cancel order'),
+      ];
     }
     return switch (order.status) {
-      'placed' => [('accepted', 'Accept'), ('declined', 'Decline')],
+      'placed' => [
+        if (unpaid) ('confirm', 'Payment received'),
+        if (!unpaid) ('accepted', 'Accept'),
+        ('declined', 'Decline'),
+      ],
       'accepted' => [('on_the_way', 'Mark on the way')],
       'on_the_way' => [('delivered', 'Mark delivered')],
       _ => const [],
@@ -112,16 +129,47 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               '${context.tr('Transport')}: ₦${order.deliveryFee} · ${order.zoneName}',
                             ),
                             if (selling) Text('${order.address} · ${order.phone}'),
+                            Text(
+                              context.tr(
+                                order.payBefore
+                                    ? 'Pay before service'
+                                    : 'Pay on delivery',
+                              ),
+                            ),
+                            if (!selling &&
+                                order.status == 'placed' &&
+                                order.payBefore &&
+                                order.buyerPaidAt == null &&
+                                order.payDetails != null)
+                              SelectableText(
+                                '${context.tr('Pay')} ₦${order.total}:\n${order.payDetails}',
+                              ),
+                            if (selling && order.payBefore && order.status == 'placed')
+                              Text(
+                                context.tr(
+                                  'Check your bank before confirming. Do not rely on screenshots.',
+                                ),
+                              ),
+                            if (order.status == 'declined' &&
+                                (order.buyerPaidAt != null ||
+                                    order.paymentConfirmedAt != null))
+                              Text(
+                                context.tr(
+                                  selling
+                                      ? 'Refund the student.'
+                                      : 'Contact the vendor for your refund.',
+                                ),
+                              ),
                             const SizedBox(height: 12),
                             OrderTimeline(order: order),
                             Wrap(
                               spacing: 8,
                               children: [
-                                for (final (status, label) in _actions(order))
+                                for (final (action, label) in _actions(order))
                                   OutlinedButton(
                                     onPressed: _busy
                                         ? null
-                                        : () => _set(order, status),
+                                        : () => _set(order, action),
                                     child: Text(context.tr(label)),
                                   ),
                                 if (!selling && order.vendorWhatsapp != null)
@@ -158,6 +206,14 @@ class OrderTimeline extends StatelessWidget {
     final delivered = order.status == 'delivered';
     final steps = <(String, bool, DateTime?)>[
       ('Order placed', true, order.placedAt),
+      if (order.payBefore) ...[
+        ('Payment sent', order.buyerPaidAt != null, order.buyerPaidAt),
+        (
+          'Payment confirmed',
+          order.paymentConfirmedAt != null,
+          order.paymentConfirmedAt,
+        ),
+      ],
       if (stopped) ...[
         if (order.acceptedAt != null)
           ('Accepted', true, order.acceptedAt),

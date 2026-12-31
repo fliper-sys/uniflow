@@ -86,6 +86,7 @@ class _CartScreenState extends State<CartScreen> {
                         onPlaced: _openOrders,
                       ),
                     Text(context.tr('You pay the vendor directly.')),
+                    const SizedBox(height: 8),
                   ],
                 ),
               ),
@@ -123,7 +124,11 @@ class _VendorOrderState extends State<_VendorOrder> {
   late Future<List<DeliveryZone>> _zones = widget.cart.repository.zones(
     widget.vendorId,
   );
+  late Future<(String, String?)> _payment = widget.cart.repository
+      .paymentSettings(widget.vendorId);
   DeliveryZone? _zone;
+  String? _mode;
+  bool _payBefore = false;
   bool _busy = false;
   String? _error;
 
@@ -146,6 +151,7 @@ class _VendorOrderState extends State<_VendorOrder> {
         },
         address: address,
         phone: phone,
+        payBefore: _mode == 'before' || (_mode == 'both' && _payBefore),
       );
       if (!mounted) return;
       final onPlaced = widget.onPlaced;
@@ -251,10 +257,58 @@ class _VendorOrderState extends State<_VendorOrder> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ],
+            const SizedBox(height: 8),
+            FutureBuilder<(String, String?)>(
+              future: _payment,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return TextButton(
+                    onPressed: () => setState(() {
+                      _payment = widget.cart.repository.paymentSettings(
+                        widget.vendorId,
+                      );
+                    }),
+                    child: Text(context.tr('Try again')),
+                  );
+                }
+                final mode = snapshot.data?.$1;
+                if (mode == null) return const LinearProgressIndicator();
+                // The order button waits for this.
+                if (_mode != mode) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() => _mode = mode);
+                  });
+                }
+                if (mode != 'both') {
+                  return Text(
+                    context.tr(
+                      mode == 'before'
+                          ? 'Pay before service'
+                          : 'Pay on delivery',
+                    ),
+                  );
+                }
+                return Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: Text(context.tr('Pay on delivery')),
+                      selected: !_payBefore,
+                      onSelected: (_) => setState(() => _payBefore = false),
+                    ),
+                    ChoiceChip(
+                      label: Text(context.tr('Pay before service')),
+                      selected: _payBefore,
+                      onSelected: (_) => setState(() => _payBefore = true),
+                    ),
+                  ],
+                );
+              },
+            ),
             if (_error != null) Text(context.tr(_error!)),
             const SizedBox(height: 8),
             FilledButton(
-              onPressed: _busy || zone == null ? null : _place,
+              onPressed: _busy || zone == null || _mode == null ? null : _place,
               child: Text(context.tr('Place order')),
             ),
           ],

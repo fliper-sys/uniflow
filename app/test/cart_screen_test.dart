@@ -7,7 +7,24 @@ import 'package:uniflow/presentation/orders/cart_screen.dart';
 import 'package:uniflow/presentation/orders/order_repository.dart';
 
 class _FakeRepository implements OrderRepository {
+  _FakeRepository([this.mode = 'on_delivery']);
+
+  final String mode;
   Map<String, int>? placed;
+  bool? paidBefore;
+
+  @override
+  Future<(String, String?)> paymentSettings(String vendorId) async =>
+      (mode, null);
+
+  @override
+  Future<void> setPayment(String mode, String details) async {}
+
+  @override
+  Future<void> markPaid(String orderId) async {}
+
+  @override
+  Future<void> confirmPayment(String orderId) async {}
 
   @override
   Future<List<DeliveryZone>> zones(String vendorId) async => const [
@@ -20,7 +37,9 @@ class _FakeRepository implements OrderRepository {
     required Map<String, int> quantities,
     required String address,
     required String phone,
+    bool payBefore = false,
   }) async {
+    paidBefore = payBefore;
     placed = quantities;
   }
 
@@ -69,6 +88,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.placed, {'p1': 1});
+    expect(cart.count, 0);
+  });
+
+  testWidgets('lets the student choose to pay first', (tester) async {
+    final repository = _FakeRepository('both');
+    final cart = CartController(repository)
+      ..add(
+        const Product(
+          id: 'p1',
+          name: 'Bag',
+          category: 'Fashion',
+          price: 1000,
+          discount: 10,
+          vendor: Vendor(id: 'v1', name: 'Test Shop'),
+        ),
+      );
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: CartScreen(cart: cart)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delivery area'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Within school').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Total: ₦1000'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), 'Hostel A');
+    await tester.enterText(find.byType(TextField).at(1), '08012345678');
+    await tester.tap(find.text('Pay before service'));
+    await tester.pump();
+    await tester.tap(find.text('Place order'));
+    await tester.pumpAndSettle();
+
+    expect(repository.paidBefore, isTrue);
     expect(cart.count, 0);
   });
 }
