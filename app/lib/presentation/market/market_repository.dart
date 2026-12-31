@@ -60,8 +60,11 @@ class SupabaseMarketRepository implements MarketRepository {
         .eq('status', 'active')
         .eq('vendors.status', 'approved')
         .order('created_at', ascending: false);
+    // Owners and admins can read hidden shops, so filter them out here.
+    final live = (await _client.rpc<List<dynamic>>('live_shop_ids')).toSet();
     return [
       for (final row in rows)
+        if (live.contains((row['vendors'] as Map<String, dynamic>)['id']))
         Product(
           id: row['id'] as String,
           name: row['name'] as String,

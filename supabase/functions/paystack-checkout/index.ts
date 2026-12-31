@@ -21,14 +21,23 @@ Deno.serve(async (request) => {
   const { data: { user } } = await db.auth.getUser(token);
   if (!user?.email) return reply({ error: "Sign in first" }, 401);
 
-  const { months } = await request.json().catch(() => ({}));
-  if (months !== 6 && months !== 12) return reply({ error: "Choose 6 or 12 months" }, 400);
+  const { months, kind } = await request.json().catch(() => ({}));
+  const shop = kind === "shop";
+  const plans = shop ? [1, 6, 12] : [6, 12];
+  if (!plans.includes(months)) return reply({ error: "Choose a valid plan" }, 400);
 
   // The price is decided here, never by the app.
-  const amount = months * 200 * 100;
-  const reference = `uf-${crypto.randomUUID()}`;
-  const { error } = await db.from("payments")
-    .insert({ reference, user_id: user.id, months, amount_kobo: amount });
+  const amount = months * (shop ? 300 : 200) * 100;
+  const reference = `${shop ? "shop" : "uf"}-${crypto.randomUUID()}`;
+  let row: Record<string, unknown> = { user_id: user.id };
+  if (shop) {
+    const { data: vendor } = await db.from("vendors").select("id")
+      .eq("owner_id", user.id).eq("status", "approved").maybeSingle();
+    if (!vendor) return reply({ error: "No approved shop" }, 403);
+    row = { vendor_id: vendor.id };
+  }
+  const { error } = await db.from(shop ? "vendor_payments" : "payments")
+    .insert({ ...row, reference, months, amount_kobo: amount });
   if (error) return reply({ error: "Could not start payment" }, 500);
 
   const response = await fetch("https://api.paystack.co/transaction/initialize", {

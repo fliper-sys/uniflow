@@ -19,7 +19,10 @@ Deno.serve(async (request) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
-    const { error } = await db.rpc("apply_payment", {
+    const apply = String(event.data.reference).startsWith("shop-")
+      ? "apply_shop_payment"
+      : "apply_payment";
+    const { error } = await db.rpc(apply, {
       payment_reference: event.data.reference,
       paid_kobo: event.data.amount,
     });

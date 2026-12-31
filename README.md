@@ -70,3 +70,7 @@ Upload files to the private `past-papers` storage bucket, then add a row in `pas
 ## Airtime and data
 
 The screens exist, but purchases are disabled until a top-up provider is connected.
+
+## Vendor shops
+
+Students apply under Profile, My shop. Admins approve under Profile, Shop applications. Approved shops are free for 14 days, then NGN 300 a month (paid for 1, 6 or 12 months). Unpaid shops are hidden from the market. Redeploy `paystack-checkout` and `paystack-webhook` after this change.

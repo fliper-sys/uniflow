@@ -1,0 +1,266 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../enrolment/enrolment_repository.dart';
+
+class Shop {
+  const Shop({
+    required this.id,
+    required this.name,
+    required this.status,
+    this.bio,
+    this.whatsapp,
+    this.trialEndsAt,
+    this.paidUntil,
+    this.live = false,
+  });
+
+  final String id;
+  final String name;
+  final String status;
+  final String? bio;
+  final String? whatsapp;
+  final DateTime? trialEndsAt;
+  final DateTime? paidUntil;
+  final bool live;
+}
+
+class ShopProduct {
+  const ShopProduct({
+    this.id,
+    required this.name,
+    required this.category,
+    required this.price,
+    this.description,
+    this.imageUrl,
+    this.published = true,
+  });
+
+  final String? id;
+  final String name;
+  final String category;
+  final int price;
+  final String? description;
+  final String? imageUrl;
+  final bool published;
+}
+
+class Photo {
+  const Photo(this.bytes, this.extension);
+
+  final Uint8List bytes;
+
+  /// jpg, png or webp.
+  final String extension;
+}
+
+abstract interface class ShopRepository {
+  Future<Shop?> myShop();
+  Future<List<Option>> institutions();
+  Future<void> apply(
+    String institutionId,
+    String name,
+    String bio,
+    String whatsapp,
+  );
+  Future<void> updateShop(String name, String bio, String whatsapp);
+  Future<List<ShopProduct>> products(String shopId);
+  Future<void> saveProduct(String shopId, ShopProduct product, Photo? photo);
+  Future<void> deleteProduct(String productId);
+  Future<Uri> checkout(int months);
+
+  Future<bool> isAdmin();
+  Future<List<Shop>> pendingShops();
+  Future<void> review(String shopId, {required bool approve});
+}
+
+class SupabaseShopRepository implements ShopRepository {
+  SupabaseShopRepository(this._client, this._userId);
+
+  final SupabaseClient _client;
+  final String _userId;
+
+  DateTime? _date(Object? value) =>
+      DateTime.tryParse(value as String? ?? '')?.toLocal();
+
+  @override
+  Future<Shop?> myShop() async {
+    final row = await _client
+        .from('vendors')
+        .select('id, name, bio, whatsapp, status')
+        .eq('owner_id', _userId)
+        .maybeSingle();
+    if (row == null) return null;
+    final billing = await _client.rpc<List<dynamic>>('my_shop_billing');
+    final bill = billing.first as Map<String, dynamic>;
+    return Shop(
+      id: row['id'] as String,
+      name: row['name'] as String,
+      status: row['status'] as String,
+      bio: row['bio'] as String?,
+      whatsapp: row['whatsapp'] as String?,
+      trialEndsAt: _date(bill['trial_ends_at']),
+      paidUntil: _date(bill['paid_until']),
+      live: bill['live'] as bool? ?? false,
+    );
+  }
+
+  @override
+  Future<List<Option>> institutions() async {
+    final rows = await _client
+        .from('institutions')
+        .select('id, name')
+        .inFilter('status', ['pilot', 'active'])
+        .order('name', ascending: true);
+    return [
+      for (final row in rows)
+        Option(row['id'] as String, row['name'] as String),
+    ];
+  }
+
+  @override
+  Future<void> apply(
+    String institutionId,
+    String name,
+    String bio,
+    String whatsapp,
+  ) async {
+    await _client.from('vendors').insert({
+      'institution_id': institutionId,
+      'owner_id': _userId,
+      'name': name,
+      'bio': bio.isEmpty ? null : bio,
+      'whatsapp': whatsapp,
+    });
+  }
+
+  @override
+  Future<void> updateShop(String name, String bio, String whatsapp) async {
+    await _client.rpc<void>(
+      'update_my_shop',
+      params: {'shop_name': name, 'shop_bio': bio, 'shop_whatsapp': whatsapp},
+    );
+  }
+
+  @override
+  Future<List<ShopProduct>> products(String shopId) async {
+    final rows = await _client
+        .from('products')
+        .select('id, name, category, price_naira, description, image_url, status')
+        .eq('vendor_id', shopId)
+        .order('created_at', ascending: false);
+    return [
+      for (final row in rows)
+        ShopProduct(
+          id: row['id'] as String,
+          name: row['name'] as String,
+          category: row['category'] as String,
+          price: row['price_naira'] as int,
+          description: row['description'] as String?,
+          imageUrl: row['image_url'] as String?,
+          published: row['status'] == 'active',
+        ),
+    ];
+  }
+
+  @override
+  Future<void> saveProduct(
+    String shopId,
+    ShopProduct product,
+    Photo? photo,
+  ) async {
+    var imageUrl = product.imageUrl;
+    if (photo != null) {
+      final path =
+          '$_userId/${DateTime.now().microsecondsSinceEpoch}.${photo.extension}';
+      final bucket = _client.storage.from('product-photos');
+      await bucket.uploadBinary(
+        path,
+        photo.bytes,
+        fileOptions: FileOptions(
+          contentType: photo.extension == 'jpg'
+              ? 'image/jpeg'
+              : 'image/${photo.extension}',
+        ),
+      );
+      imageUrl = bucket.getPublicUrl(path);
+    }
+    final values = {
+      'vendor_id': shopId,
+      'name': product.name,
+      'category': product.category,
+      'price_naira': product.price,
+      'description': product.description,
+      'image_url': imageUrl,
+      'status': product.published ? 'active' : 'draft',
+    };
+    final id = product.id;
+    if (id == null) {
+      await _client.from('products').insert(values);
+    } else {
+      await _client
+          .from('products')
+          .update(values)
+          .eq('id', id)
+          .select('id')
+          .single();
+    }
+  }
+
+  @override
+  Future<void> deleteProduct(String productId) async {
+    await _client.from('products').delete().eq('id', productId);
+  }
+
+  @override
+  Future<Uri> checkout(int months) async {
+    final response = await _client.functions.invoke(
+      'paystack-checkout',
+      body: {'kind': 'shop', 'months': months},
+    );
+    return Uri.parse((response.data as Map<String, dynamic>)['url'] as String);
+  }
+
+  @override
+  Future<bool> isAdmin() async {
+    final rows = await _client
+        .from('institution_memberships')
+        .select('id')
+        .eq('user_id', _userId)
+        .eq('status', 'approved')
+        .inFilter('role', ['institution_admin', 'platform_admin'])
+        .limit(1);
+    return rows.isNotEmpty;
+  }
+
+  @override
+  Future<List<Shop>> pendingShops() async {
+    final rows = await _client
+        .from('vendors')
+        .select('id, name, bio, whatsapp, status')
+        .eq('status', 'pending')
+        .order('created_at', ascending: true);
+    return [
+      for (final row in rows)
+        Shop(
+          id: row['id'] as String,
+          name: row['name'] as String,
+          status: row['status'] as String,
+          bio: row['bio'] as String?,
+          whatsapp: row['whatsapp'] as String?,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> review(String shopId, {required bool approve}) async {
+    await _client
+        .from('vendors')
+        .update({'status': approve ? 'approved' : 'rejected'})
+        .eq('id', shopId)
+        .eq('status', 'pending')
+        .select('id')
+        .single();
+  }
+}

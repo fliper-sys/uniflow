@@ -15,6 +15,8 @@ import '../market/market_repository.dart';
 import '../market/market_screen.dart';
 import '../papers/papers_repository.dart';
 import '../papers/papers_screen.dart';
+import '../shop/shop_repository.dart';
+import '../shop/shop_screen.dart';
 import '../subscription/subscription_repository.dart';
 import '../subscription/subscription_screen.dart';
 import '../unibot/unibot_repository.dart';
@@ -33,6 +35,7 @@ class UniFlowShell extends StatefulWidget {
     this.subscriptions,
     this.unibot,
     this.papers,
+    this.shops,
   });
 
   final String? email;
@@ -45,6 +48,7 @@ class UniFlowShell extends StatefulWidget {
   final SubscriptionRepository? subscriptions;
   final UniBotRepository? unibot;
   final PapersRepository? papers;
+  final ShopRepository? shops;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -136,6 +140,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
         enrolments: widget.enrolments,
         reviews: widget.reviews,
         catalogue: widget.catalogue,
+        shops: widget.shops,
         onMembership: subscriptions == null || access == null
             ? null
             : () => Navigator.of(context).push(
@@ -258,6 +263,7 @@ class _ProfileView extends StatefulWidget {
     required this.reviews,
     required this.catalogue,
     required this.onMembership,
+    required this.shops,
   });
 
   final String? email;
@@ -267,6 +273,7 @@ class _ProfileView extends StatefulWidget {
   final ReviewRepository? reviews;
   final CatalogueRepository? catalogue;
   final VoidCallback? onMembership;
+  final ShopRepository? shops;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -275,6 +282,8 @@ class _ProfileView extends StatefulWidget {
 class _ProfileViewState extends State<_ProfileView> {
   bool _busy = false;
   String? _notice;
+  late final Future<bool> _isShopAdmin =
+      widget.shops?.isAdmin() ?? Future.value(false);
 
   Future<void> _enableNotifications() async {
     setState(() {
@@ -408,6 +417,36 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (widget.shops case final shops?) ...[
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MyShopScreen(repository: shops),
+                    ),
+                  ),
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: Text(context.tr('My shop')),
+                ),
+                const SizedBox(height: 16),
+                FutureBuilder<bool>(
+                  future: _isShopAdmin,
+                  builder: (context, snapshot) => snapshot.data != true
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ShopApplicationsScreen(repository: shops),
+                              ),
+                            ),
+                            icon: const Icon(Icons.how_to_reg_outlined),
+                            label: const Text('Shop applications'),
+                          ),
+                        ),
+                ),
+              ],
               if (widget.onMembership != null) ...[
                 OutlinedButton.icon(
                   onPressed: widget.onMembership,
