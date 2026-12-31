@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../orders/cart_controller.dart';
+import '../orders/cart_screen.dart';
 import 'market_repository.dart';
 
 void _open(BuildContext context, Widget screen) {
@@ -10,9 +12,10 @@ void _open(BuildContext context, Widget screen) {
 }
 
 class MarketScreen extends StatefulWidget {
-  const MarketScreen({super.key, required this.repository});
+  const MarketScreen({super.key, required this.repository, this.cart});
 
   final MarketRepository repository;
+  final CartController? cart;
 
   @override
   State<MarketScreen> createState() => _MarketScreenState();
@@ -20,6 +23,7 @@ class MarketScreen extends StatefulWidget {
 
 class _MarketScreenState extends State<MarketScreen> {
   late final MarketController _market = MarketController(widget.repository)
+    ..cart = widget.cart
     ..load();
   String _query = '';
   String? _category;
@@ -68,7 +72,7 @@ class _MarketScreenState extends State<MarketScreen> {
             product.name.toLowerCase().contains(_query.toLowerCase()))
           product,
     ];
-    if (_cheapestFirst) shown.sort((a, b) => a.price.compareTo(b.price));
+    if (_cheapestFirst) shown.sort((a, b) => a.finalPrice.compareTo(b.finalPrice));
 
     return RefreshIndicator(
       onRefresh: _market.load,
@@ -84,6 +88,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
             ),
+            if (_market.cart case final cart?) CartButton(cart: cart),
             IconButton(
               tooltip: context.tr('Favorites'),
               onPressed: () => _open(context, FavoritesScreen(market: _market)),
@@ -313,7 +318,7 @@ class _ProductCard extends StatelessWidget {
                     style: const TextStyle(color: AppColors.lime, fontSize: 11),
                   ),
                   const SizedBox(height: 4),
-                  Text('₦${product.price}'),
+                  PriceText(product),
                 ],
               ),
             ),
@@ -341,6 +346,65 @@ class _ProductImage extends StatelessWidget {
       address,
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => placeholder,
+    );
+  }
+}
+
+class CartButton extends StatelessWidget {
+  const CartButton({super.key, required this.cart});
+
+  final CartController cart;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: cart,
+      builder: (context, _) => IconButton(
+        tooltip: context.tr('Cart'),
+        onPressed: () => _open(context, CartScreen(cart: cart)),
+        icon: Badge(
+          isLabelVisible: cart.count > 0,
+          label: Text('${cart.count}'),
+          child: const Icon(Icons.shopping_bag_outlined),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shows the old price crossed out when the vendor gives a discount.
+class PriceText extends StatelessWidget {
+  const PriceText(this.product, {super.key, this.size = 14});
+
+  final Product product;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '₦${product.finalPrice}',
+            style: TextStyle(fontSize: size, fontWeight: FontWeight.w800),
+          ),
+          if (product.discount > 0) ...[
+            TextSpan(
+              text: '  ₦${product.price}',
+              style: const TextStyle(
+                fontSize: 12,
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+            TextSpan(
+              text: '  -${product.discount}%',
+              style: const TextStyle(fontSize: 12, color: AppColors.peach),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -439,14 +503,39 @@ class ProductScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return _MarketPage(
       title: '',
-      actions: [FavoriteButton(market: market, id: product.id)],
-      bottom: FilledButton(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.lime,
-          foregroundColor: AppColors.night,
-        ),
-        onPressed: product.vendor.whatsapp == null ? null : _message,
-        child: Text(context.tr('Message vendor')),
+      actions: [
+        if (market.cart case final cart?) CartButton(cart: cart),
+        FavoriteButton(market: market, id: product.id),
+      ],
+      bottom: Row(
+        children: [
+          if (market.cart case final cart?) ...[
+            Expanded(
+              child: Builder(
+                builder: (context) => FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lime,
+                    foregroundColor: AppColors.night,
+                  ),
+                  onPressed: () {
+                    cart.add(product);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(context.tr('Added to cart'))),
+                    );
+                  },
+                  child: Text(context.tr('Add to cart')),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: OutlinedButton(
+              onPressed: product.vendor.whatsapp == null ? null : _message,
+              child: Text(context.tr('Message vendor')),
+            ),
+          ),
+        ],
       ),
       children: [
         ClipRRect(
@@ -478,14 +567,7 @@ class ProductScreen extends StatelessWidget {
                   style: const TextStyle(color: AppColors.lime),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '₦${product.price}',
-                  style: const TextStyle(
-                    color: AppColors.lime,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                PriceText(product, size: 24),
                 if (product.description != null) ...[
                   const SizedBox(height: 10),
                   Text(

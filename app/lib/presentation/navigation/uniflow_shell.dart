@@ -13,6 +13,9 @@ import '../enrolment/review_screen.dart';
 import '../home/home_dashboard.dart';
 import '../market/market_repository.dart';
 import '../market/market_screen.dart';
+import '../orders/cart_controller.dart';
+import '../orders/order_repository.dart';
+import '../orders/orders_screen.dart';
 import '../papers/papers_repository.dart';
 import '../papers/papers_screen.dart';
 import '../shop/shop_repository.dart';
@@ -36,6 +39,7 @@ class UniFlowShell extends StatefulWidget {
     this.unibot,
     this.papers,
     this.shops,
+    this.orders,
   });
 
   final String? email;
@@ -49,6 +53,7 @@ class UniFlowShell extends StatefulWidget {
   final UniBotRepository? unibot;
   final PapersRepository? papers;
   final ShopRepository? shops;
+  final OrderRepository? orders;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -57,6 +62,9 @@ class UniFlowShell extends StatefulWidget {
 class _UniFlowShellState extends State<UniFlowShell> {
   int _selectedIndex = 0;
   final _chat = <ChatMessage>[];
+  late final CartController? _cart = widget.orders == null
+      ? null
+      : CartController(widget.orders!);
 
   void _push(Widget screen) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -85,6 +93,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _cart?.dispose();
     super.dispose();
   }
 
@@ -141,6 +150,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
         reviews: widget.reviews,
         catalogue: widget.catalogue,
         shops: widget.shops,
+        orders: widget.orders,
         onMembership: subscriptions == null || access == null
             ? null
             : () => Navigator.of(context).push(
@@ -175,7 +185,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
         repository: unibot,
         history: _chat,
       ),
-      1 when market != null => MarketScreen(repository: market),
+      1 when market != null => MarketScreen(repository: market, cart: _cart),
       _ => _SectionView(destination: _destinations[_selectedIndex]),
     });
   }
@@ -264,6 +274,7 @@ class _ProfileView extends StatefulWidget {
     required this.catalogue,
     required this.onMembership,
     required this.shops,
+    required this.orders,
   });
 
   final String? email;
@@ -274,6 +285,7 @@ class _ProfileView extends StatefulWidget {
   final CatalogueRepository? catalogue;
   final VoidCallback? onMembership;
   final ShopRepository? shops;
+  final OrderRepository? orders;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -417,11 +429,26 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (widget.orders case final orders?) ...[
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => OrdersScreen(repository: orders),
+                    ),
+                  ),
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: Text(context.tr('My orders')),
+                ),
+                const SizedBox(height: 16),
+              ],
               if (widget.shops case final shops?) ...[
                 OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => MyShopScreen(repository: shops),
+                      builder: (_) => MyShopScreen(
+                        repository: shops,
+                        orders: widget.orders,
+                      ),
                     ),
                   ),
                   icon: const Icon(Icons.storefront_outlined),

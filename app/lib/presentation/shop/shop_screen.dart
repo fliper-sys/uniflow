@@ -4,6 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import '../enrolment/enrolment_repository.dart';
+import '../orders/order_repository.dart';
+import '../orders/orders_screen.dart';
+import '../orders/zones_screen.dart';
 import 'shop_repository.dart';
 
 /// Turns a local number such as 0801... into the 234801... form WhatsApp needs.
@@ -16,9 +19,10 @@ String? whatsappNumber(String input) {
 }
 
 class MyShopScreen extends StatefulWidget {
-  const MyShopScreen({super.key, required this.repository});
+  const MyShopScreen({super.key, required this.repository, this.orders});
 
   final ShopRepository repository;
+  final OrderRepository? orders;
 
   @override
   State<MyShopScreen> createState() => _MyShopScreenState();
@@ -299,6 +303,30 @@ class _MyShopScreenState extends State<MyShopScreen> {
         ],
       ),
       TextButton(onPressed: _load, child: Text(context.tr('I have paid, refresh'))),
+      if (widget.orders case final orders?) ...[
+        const Divider(height: 32),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  OrdersScreen(repository: orders, shopId: shop.id),
+            ),
+          ),
+          icon: const Icon(Icons.receipt_long_outlined),
+          label: Text(context.tr('Shop orders')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  ZonesScreen(repository: orders, shopId: shop.id),
+            ),
+          ),
+          icon: const Icon(Icons.local_shipping_outlined),
+          label: Text(context.tr('Delivery areas')),
+        ),
+      ],
       const Divider(height: 32),
       FilledButton.icon(
         onPressed: _busy ? null : () => _edit(),
@@ -351,6 +379,11 @@ class _ProductDialogState extends State<_ProductDialog> {
   late final _description = TextEditingController(
     text: widget.product?.description,
   );
+  late final _discount = TextEditingController(
+    text: (widget.product?.discount ?? 0) == 0
+        ? ''
+        : '${widget.product!.discount}',
+  );
   late String _category = _categories.contains(widget.product?.category)
       ? widget.product!.category
       : 'Other';
@@ -363,6 +396,7 @@ class _ProductDialogState extends State<_ProductDialog> {
     _name.dispose();
     _price.dispose();
     _description.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -404,6 +438,7 @@ class _ProductDialogState extends State<_ProductDialog> {
         description: description.isEmpty ? null : description,
         imageUrl: widget.product?.imageUrl,
         published: _published,
+        discount: int.tryParse(_discount.text.trim()) ?? 0,
       ),
       _photo,
     ));
@@ -447,6 +482,21 @@ class _ProductDialogState extends State<_ProductDialog> {
                 return price == null || price <= 0 || price > 100000000
                     ? context.tr('Enter a valid price')
                     : null;
+              },
+            ),
+            TextFormField(
+              controller: _discount,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: context.tr('Discount % (optional)'),
+              ),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                final discount = int.tryParse(text);
+                return text.isEmpty ||
+                        (discount != null && discount >= 0 && discount <= 90)
+                    ? null
+                    : context.tr('Enter 0 to 90');
               },
             ),
             DropdownButtonFormField<String>(

@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../orders/cart_controller.dart';
+
 class Vendor {
   const Vendor({
     required this.id,
@@ -26,6 +28,7 @@ class Product {
     required this.vendor,
     this.description,
     this.imageUrl,
+    this.discount = 0,
   });
 
   final String id;
@@ -35,6 +38,12 @@ class Product {
   final Vendor vendor;
   final String? description;
   final String? imageUrl;
+
+  /// Percent off, set by the vendor.
+  final int discount;
+
+  /// Matches the calculation the database makes when an order is placed.
+  int get finalPrice => price - (price * discount ~/ 100);
 }
 
 abstract interface class MarketRepository {
@@ -54,7 +63,7 @@ class SupabaseMarketRepository implements MarketRepository {
     final rows = await _client
         .from('products')
         .select(
-          'id, name, description, category, price_naira, image_url, '
+          'id, name, description, category, price_naira, image_url, discount_percent, '
           'vendors!inner(id, name, bio, whatsapp)',
         )
         .eq('status', 'active')
@@ -72,6 +81,7 @@ class SupabaseMarketRepository implements MarketRepository {
           price: row['price_naira'] as int,
           description: row['description'] as String?,
           imageUrl: row['image_url'] as String?,
+          discount: row['discount_percent'] as int? ?? 0,
           vendor: _vendor(row['vendors'] as Map<String, dynamic>),
         ),
     ];
@@ -133,6 +143,7 @@ class MarketController extends ChangeNotifier {
   MarketController(this.repository);
 
   final MarketRepository repository;
+  CartController? cart;
   List<Product>? products;
   Set<String> favorites = {};
   bool failed = false;
