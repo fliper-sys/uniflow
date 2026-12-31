@@ -68,26 +68,33 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   List<(String, String)> _actions(Order order) {
-    final unpaid = order.payBefore && order.paymentConfirmedAt == null;
+    final before = order.payBefore;
+    final confirmed = order.paymentConfirmedAt != null;
+    final flagged = order.buyerPaidAt != null;
+    final sent = order.status == 'on_the_way' || order.status == 'delivered';
+    // Payment happens first for pay-before, otherwise once the order is out.
+    final paymentDue =
+        !confirmed && (before ? order.status == 'placed' : sent);
     if (widget.shopId == null) {
-      if (order.status != 'placed') return const [];
-      final sent = order.buyerPaidAt != null || !unpaid;
       return [
-        if (order.payBefore && !sent) ('paid', 'I have paid'),
-        if (order.buyerPaidAt == null && order.paymentConfirmedAt == null)
+        if (paymentDue && !flagged) ('paid', 'I have paid'),
+        if (order.status == 'placed' && !flagged && !confirmed)
           ('cancelled', 'Cancel order'),
       ];
     }
-    return switch (order.status) {
-      'placed' => [
-        if (unpaid) ('confirm', 'Payment received'),
-        if (!unpaid) ('accepted', 'Accept'),
-        ('declined', 'Decline'),
-      ],
-      'accepted' => [('on_the_way', 'Mark on the way')],
-      'on_the_way' => [('delivered', 'Mark delivered')],
-      _ => const [],
-    };
+    final waiting = before && !confirmed;
+    return [
+      if (paymentDue) ('confirm', 'Confirm payment'),
+      ...switch (order.status) {
+        'placed' => [
+          if (!waiting) ('accepted', 'Accept'),
+          ('declined', 'Decline'),
+        ],
+        'accepted' => [('on_the_way', 'Mark on the way')],
+        'on_the_way' => [('delivered', 'Mark delivered')],
+        _ => const <(String, String)>[],
+      },
+    ];
   }
 
   @override
@@ -144,7 +151,24 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               SelectableText(
                                 '${context.tr('Pay')} ₦${order.total}:\n${order.payDetails}',
                               ),
-                            if (selling && order.payBefore && order.status == 'placed')
+                            if (order.buyerPaidAt != null &&
+                                order.paymentConfirmedAt == null &&
+                                order.status != 'declined')
+                              Chip(
+                                avatar: const Icon(
+                                  Icons.payments_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  context.tr(
+                                    selling
+                                        ? 'Student says they paid'
+                                        : 'Waiting for the vendor to confirm',
+                                  ),
+                                ),
+                              ),
+                            if (selling &&
+                                _actions(order).any((a) => a.$1 == 'confirm'))
                               Text(
                                 context.tr(
                                   'Check your bank before confirming. Do not rely on screenshots.',
@@ -204,16 +228,17 @@ class OrderTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final stopped = order.status == 'cancelled' || order.status == 'declined';
     final delivered = order.status == 'delivered';
+    final payment = <(String, bool, DateTime?)>[
+      ('Payment sent', order.buyerPaidAt != null, order.buyerPaidAt),
+      (
+        'Payment confirmed',
+        order.paymentConfirmedAt != null,
+        order.paymentConfirmedAt,
+      ),
+    ];
     final steps = <(String, bool, DateTime?)>[
       ('Order placed', true, order.placedAt),
-      if (order.payBefore) ...[
-        ('Payment sent', order.buyerPaidAt != null, order.buyerPaidAt),
-        (
-          'Payment confirmed',
-          order.paymentConfirmedAt != null,
-          order.paymentConfirmedAt,
-        ),
-      ],
+      if (order.payBefore) ...payment,
       if (stopped) ...[
         if (order.acceptedAt != null)
           ('Accepted', true, order.acceptedAt),
@@ -226,6 +251,7 @@ class OrderTimeline extends StatelessWidget {
         ('Accepted', order.acceptedAt != null, order.acceptedAt),
         ('On the way', order.sentAt != null, order.sentAt),
         ('Delivered', delivered, delivered ? order.closedAt : null),
+        if (!order.payBefore) ...payment,
       ],
     ];
     final colors = Theme.of(context).colorScheme;

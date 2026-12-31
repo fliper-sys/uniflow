@@ -254,10 +254,12 @@ const hausa = <String, String>{
   'Enter where students should pay.': 'Shigar da inda ɗalibai za su biya.',
   'Saved': 'An ajiye',
   'I have paid': 'Na biya',
-  'Payment received': 'Na karɓi kuɗin',
   'Payment sent': 'An tura kuɗi',
   'Payment confirmed': 'An tabbatar da biya',
   'Check your bank before confirming. Do not rely on screenshots.': 'Duba bankinka kafin ka tabbatar. Kada ka dogara da hoton shaida.',
   'Refund the student.': 'Mayar wa ɗalibin kuɗinsa.',
   'Contact the vendor for your refund.': 'Tuntuɓi mai sayarwa domin a mayar maka da kuɗi.',
+  'Confirm payment': 'Tabbatar da biya',
+  'Student says they paid': 'Dalibin ya ce ya biya',
+  'Waiting for the vendor to confirm': 'Ana jiran mai sayarwa ya tabbatar',
 };
