@@ -13,6 +13,44 @@ abstract final class AppColors {
   static const nightCard = Color(0xFF1C281D);
   static const moss = Color(0xFF3A4A2A);
   static const peach = Color(0xFFFFBE98);
+  static const sage = Color(0xFFCEDAC4);
+}
+
+ChipThemeData _chips({
+  required Color on,
+  required Color onText,
+  required Color off,
+  required Color offText,
+}) => ChipThemeData(
+  color: WidgetStateProperty.resolveWith(
+    (states) => states.contains(WidgetState.selected) ? on : off,
+  ),
+  labelStyle: TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: WidgetStateColor.resolveWith(
+      (states) => states.contains(WidgetState.selected) ? onText : offText,
+    ),
+  ),
+  iconTheme: IconThemeData(color: offText, size: 18),
+  checkmarkColor: onText,
+  side: BorderSide.none,
+  shape: const StadiumBorder(),
+  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+);
+
+InputDecorationTheme _fields(Color fill, Color focus) {
+  OutlineInputBorder border(BorderSide side) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(22),
+    borderSide: side,
+  );
+  return InputDecorationTheme(
+    filled: true,
+    fillColor: fill,
+    border: border(BorderSide.none),
+    enabledBorder: border(BorderSide.none),
+    focusedBorder: border(BorderSide(color: focus, width: 1.5)),
+  );
 }
 
 abstract final class AppTheme {
@@ -33,13 +71,12 @@ abstract final class AppTheme {
       iconTheme: const IconThemeData(color: text),
       textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
       cardTheme: base.cardTheme.copyWith(color: AppColors.nightCard),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.nightCard,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: BorderSide.none,
-        ),
+      inputDecorationTheme: _fields(AppColors.nightCard, AppColors.lime),
+      chipTheme: _chips(
+        on: AppColors.lime,
+        onText: AppColors.night,
+        off: AppColors.nightCard,
+        offText: text,
       ),
     );
   }
@@ -106,9 +143,26 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.white,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       scaffoldBackgroundColor: AppColors.canvas,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.canvas,
+        foregroundColor: AppColors.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      chipTheme: _chips(
+        on: AppColors.green,
+        onText: AppColors.white,
+        off: AppColors.softGreen,
+        offText: AppColors.ink,
+      ),
+      inputDecorationTheme: _fields(AppColors.white, AppColors.green),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
           color: AppColors.ink,
@@ -162,9 +216,7 @@ abstract final class AppTheme {
           foregroundColor: AppColors.ink,
           minimumSize: const Size(48, 48),
           side: const BorderSide(color: AppColors.line),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
         ),
       ),
     );

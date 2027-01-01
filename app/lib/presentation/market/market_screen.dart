@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/widgets.dart';
 import '../orders/cart_controller.dart';
 import '../orders/cart_screen.dart';
 import 'market_repository.dart';
@@ -97,24 +98,7 @@ class _MarketScreenState extends State<MarketScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.moss, AppColors.nightCard],
-            ),
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Text(
-            context.tr('Shop from\nyour campus'),
-            style: TextStyle(
-              color: AppColors.lime,
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              height: 1.15,
-            ),
-          ),
-        ),
+        const _Banner(),
         const SizedBox(height: 16),
         TextField(
           onChanged: (value) => setState(() => _query = value),
@@ -131,20 +115,16 @@ class _MarketScreenState extends State<MarketScreen> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 48,
+            height: 96,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
                 for (final vendor in vendors)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ActionChip(
-                      avatar: const Icon(Icons.storefront_outlined, size: 18),
-                      label: Text(vendor.name),
-                      onPressed: () => _open(
-                        context,
-                        VendorScreen(market: _market, vendor: vendor),
-                      ),
+                  _ShopBubble(
+                    vendor: vendor,
+                    onTap: () => _open(
+                      context,
+                      VendorScreen(market: _market, vendor: vendor),
                     ),
                   ),
               ],
@@ -171,10 +151,104 @@ class _MarketScreenState extends State<MarketScreen> {
             onSelected: (value) => setState(() => _cheapestFirst = value),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        Text(
+          context.tr('Picks from every shop'),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 10),
         ProductGrid(market: _market, products: shown),
       ],
     ));
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.nightCard, AppColors.moss],
+        ),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -18,
+            bottom: -22,
+            child: Icon(
+              Icons.shopping_basket_rounded,
+              size: 140,
+              color: AppColors.lime.withValues(alpha: .18),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 26, 90, 26),
+            child: Text(
+              context.tr('Shop from\nyour campus'),
+              style: const TextStyle(
+                color: AppColors.lime,
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                height: 1.15,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShopBubble extends StatelessWidget {
+  const _ShopBubble({required this.vendor, required this.onTap});
+
+  final Vendor vendor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: SizedBox(
+          width: 76,
+          child: Column(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: AppColors.moss,
+                child: Text(
+                  vendor.name.characters.take(1).toString().toUpperCase(),
+                  style: const TextStyle(
+                    color: AppColors.lime,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                vendor.name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, height: 1.2),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -232,8 +306,18 @@ class ProductGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (products.isEmpty) {
       return Padding(
-        padding: EdgeInsets.all(32),
-        child: Text(context.tr('Nothing here yet.'), textAlign: TextAlign.center),
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.shopping_basket_outlined,
+              size: 48,
+              color: AppColors.lime,
+            ),
+            const SizedBox(height: 12),
+            Text(context.tr('Nothing here yet.'), textAlign: TextAlign.center),
+          ],
+        ),
       );
     }
     return GridView.builder(
@@ -242,7 +326,7 @@ class ProductGrid extends StatelessWidget {
       itemCount: products.length,
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 230,
-        mainAxisExtent: 250,
+        mainAxisExtent: 260,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
@@ -318,7 +402,33 @@ class _ProductCard extends StatelessWidget {
                     style: const TextStyle(color: AppColors.lime, fontSize: 11),
                   ),
                   const SizedBox(height: 4),
-                  PriceText(product),
+                  Row(
+                    children: [
+                      Expanded(child: PriceText(product)),
+                      if (market.cart case final cart?)
+                        SizedBox.square(
+                          dimension: 30,
+                          child: IconButton.filled(
+                            tooltip: context.tr('Add to cart'),
+                            padding: EdgeInsets.zero,
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.lime,
+                              foregroundColor: AppColors.night,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () {
+                              cart.add(product);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(context.tr('Added to cart')),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.add_rounded, size: 18),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -422,6 +532,7 @@ class FavoriteButton extends StatelessWidget {
       builder: (context, _) {
         final favorite = market.favorites.contains(id);
         return IconButton(
+          style: IconButton.styleFrom(backgroundColor: Colors.black38),
           tooltip: favorite ? context.tr('Remove favorite') : context.tr('Add favorite'),
           onPressed: () => market.toggle(id),
           icon: AnimatedSwitcher(
@@ -446,21 +557,17 @@ class _MarketPage extends StatelessWidget {
   const _MarketPage({
     required this.title,
     required this.children,
-    this.actions,
-    this.bottom,
   });
 
   final String title;
   final List<Widget> children;
-  final List<Widget>? actions;
-  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
     return Theme(
       data: AppTheme.market,
       child: Scaffold(
-        appBar: AppBar(title: Text(title), actions: actions),
+        appBar: AppBar(title: Text(title)),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -470,14 +577,6 @@ class _MarketPage extends StatelessWidget {
             ),
           ),
         ),
-        bottomNavigationBar: bottom == null
-            ? null
-            : SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                  child: bottom,
-                ),
-              ),
       ),
     );
   }
@@ -501,13 +600,7 @@ class ProductScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _MarketPage(
-      title: '',
-      actions: [
-        if (market.cart case final cart?) CartButton(cart: cart),
-        FavoriteButton(market: market, id: product.id),
-      ],
-      bottom: Row(
+    final actions = Row(
         children: [
           if (market.cart case final cart?) ...[
             Expanded(
@@ -536,63 +629,118 @@ class ProductScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: Hero(
-              tag: 'product-${product.id}',
-              child: _ProductImage(product.imageUrl),
+      );
+    return Theme(
+      data: AppTheme.market,
+      child: Builder(
+        builder: (context) => Scaffold(
+          extendBodyBehindAppBar: true,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            leading: const Padding(
+              padding: EdgeInsets.all(6),
+              child: CircleAvatar(
+                backgroundColor: Colors.black38,
+                child: BackButton(color: Colors.white),
+              ),
             ),
+            actions: [
+              if (market.cart case final cart?) CartButton(cart: cart),
+              FavoriteButton(market: market, id: product.id),
+              const SizedBox(width: 8),
+            ],
           ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Text(
-                  product.name,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  AspectRatio(
+                    aspectRatio: .95,
+                    child: Hero(
+                      tag: 'product-${product.id}',
+                      child: _ProductImage(product.imageUrl),
+                    ),
                   ),
-                ),
-                Text(
-                  product.category,
-                  style: const TextStyle(color: AppColors.lime),
-                ),
-                const SizedBox(height: 8),
-                PriceText(product, size: 24),
-                if (product.description != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    product.description!,
-                    style: const TextStyle(color: Colors.white70),
+                  // The details panel rides up over the photo.
+                  Transform.translate(
+                    offset: const Offset(0, -32),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 8),
+                      decoration: const BoxDecoration(
+                        color: AppColors.night,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            product.name,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(color: Colors.white),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            product.category,
+                            style: const TextStyle(color: AppColors.lime),
+                          ),
+                          const SizedBox(height: 10),
+                          PriceText(product, size: 28),
+                          if (product.description != null) ...[
+                            const SizedBox(height: 14),
+                            Text(
+                              product.description!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          SoftCard(
+                            color: AppColors.nightCard,
+                            padding: const EdgeInsets.all(14),
+                            onTap: () => _open(
+                              context,
+                              VendorScreen(
+                                market: market,
+                                vendor: product.vendor,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.storefront_outlined,
+                                  color: AppColors.lime,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    product.vendor.name,
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                                const Icon(Icons.chevron_right_rounded),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
-              ],
+              ),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: actions,
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        ListTile(
-          leading: const Icon(Icons.storefront_outlined, color: AppColors.lime),
-          title: Text(
-            product.vendor.name,
-            style: const TextStyle(color: Colors.white),
-          ),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => _open(
-            context,
-            VendorScreen(market: market, vendor: product.vendor),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

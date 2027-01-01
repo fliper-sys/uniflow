@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/widgets.dart';
 
 class HomeDashboard extends StatelessWidget {
   const HomeDashboard({
@@ -115,26 +116,12 @@ class HomeDashboard extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        if (onAirtime != null)
-                          FilledButton.icon(
-                            onPressed: onAirtime,
-                            icon: const Icon(Icons.phone_android_rounded),
-                            label: Text(context.tr('Airtime & data')),
-                          ),
-                        if (onPapers != null)
-                          OutlinedButton.icon(
-                            onPressed: onPapers,
-                            icon: const Icon(Icons.description_outlined),
-                            label: Text(context.tr('Past questions')),
-                          ),
-                      ],
+                    const SizedBox(height: 22),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: _shortcuts(context),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 22),
                     if (isWide)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,6 +151,45 @@ class HomeDashboard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _shortcuts(BuildContext context) {
+    final tiles = [
+      ActionTile(
+        icon: Icons.auto_awesome_rounded,
+        label: 'UniBot',
+        selected: true,
+        onTap: () => onNavigate(2),
+      ),
+      ActionTile(
+        icon: Icons.storefront_outlined,
+        label: context.tr('Market'),
+        onTap: () => onNavigate(1),
+      ),
+      if (onPapers case final open?)
+        ActionTile(
+          icon: Icons.description_outlined,
+          label: context.tr('Past questions'),
+          onTap: open,
+        ),
+      if (onAirtime case final open?)
+        ActionTile(
+          icon: Icons.phone_android_rounded,
+          label: context.tr('Airtime & data'),
+          onTap: open,
+        ),
+    ];
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, tile) in tiles.indexed) ...[
+            if (index > 0) const SizedBox(width: 10),
+            Expanded(child: tile),
+          ],
+        ],
+      ),
     );
   }
 
@@ -274,6 +300,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+/// The large feature card at the top of home.
 class _UniBotCard extends StatelessWidget {
   const _UniBotCard({required this.onTap});
 
@@ -281,69 +308,92 @@ class _UniBotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.ink,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.green,
-                  borderRadius: BorderRadius.circular(15),
+    return SoftCard(
+      onTap: onTap,
+      padding: EdgeInsets.zero,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.green, AppColors.ink],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -24,
+            top: -18,
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              size: 150,
+              color: AppColors.lime.withValues(alpha: .14),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 40),
+                const Text(
+                  'UniBot',
+                  style: TextStyle(
+                    color: AppColors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: AppColors.lime,
-                  size: 25,
+                const SizedBox(height: 6),
+                Text(
+                  context.tr('A study question, a plan, or something you want to find?'),
+                  style: TextStyle(
+                    color: AppColors.white.withValues(alpha: .8),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 16),
+                Row(
                   children: [
-                    const Text(
-                      'UniBot',
-                      style: TextStyle(
-                        color: AppColors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 9,
+                        ),
+                        decoration: const ShapeDecoration(
+                          color: AppColors.peach,
+                          shape: StadiumBorder(),
+                        ),
+                        child: Text(
+                          context.tr('Ask a question'),
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      context.tr('A study question, a plan, or something you want to find?'),
-                      style: TextStyle(
-                        color: AppColors.white.withValues(alpha: .76),
-                        fontSize: 13,
-                        height: 1.4,
+                    const Spacer(),
+                    const CircleAvatar(
+                      radius: 18,
+                      backgroundColor: Colors.white24,
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.white,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.arrow_forward_rounded,
-                color: AppColors.lime,
-                size: 20,
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
+/// Staggered columns of module cards, alternating tall and short.
 class _ModuleGrid extends StatelessWidget {
   const _ModuleGrid({required this.modules, required this.onNavigate});
 
@@ -354,26 +404,29 @@ class _ModuleGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 800
-            ? 4
-            : constraints.maxWidth >= 520
-            ? 3
-            : 2;
-        final ratio = columns == 2 ? 1.28 : 1.05;
-        return GridView.builder(
-          itemCount: modules.length,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: ratio,
-          ),
-          itemBuilder: (context, index) => _ModuleCard(
-            module: modules[index],
-            onTap: () => onNavigate(modules[index].destinationIndex),
-          ),
+        final columns = constraints.maxWidth >= 720 ? 4 : 2;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var column = 0; column < columns; column++) ...[
+              if (column > 0) const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (var i = column; i < modules.length; i += columns)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _ModuleCard(
+                          module: modules[i],
+                          tall: (i ~/ columns + column).isEven,
+                          onTap: () => onNavigate(modules[i].destinationIndex),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
         );
       },
     );
@@ -381,56 +434,56 @@ class _ModuleGrid extends StatelessWidget {
 }
 
 class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({required this.module, required this.onTap});
+  const _ModuleCard({
+    required this.module,
+    required this.tall,
+    required this.onTap,
+  });
 
   final _CampusModule module;
+  final bool tall;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(15),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 37,
-                height: 37,
-                decoration: BoxDecoration(
-                  color: module.tint,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Icon(module.icon, color: AppColors.night, size: 19),
+    final colors = Theme.of(context).colorScheme;
+    return SoftCard(
+      onTap: onTap,
+      color: tall ? null : colors.surface,
+      padding: const EdgeInsets.all(16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: tall ? 140 : 108,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: tall ? colors.surface : module.tint,
+                shape: BoxShape.circle,
               ),
-              const Spacer(),
-              Text(
-                module.name,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
+              child: Icon(
+                module.icon,
+                color: tall ? colors.primary : AppColors.night,
+                size: 20,
               ),
-              const SizedBox(height: 4),
-              Text(
-                context.tr(module.description),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 11,
-                  height: 1.35,
-                ),
+            ),
+            SizedBox(height: tall ? 40 : 16),
+            Text(module.name, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              context.tr(module.description),
+              style: TextStyle(
+                color: colors.onSurface.withValues(alpha: .75),
+                fontSize: 11,
+                height: 1.35,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

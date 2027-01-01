@@ -6,3 +6,4 @@ build/
 dart_defines.json
 *.log
 .DS_Store
+app/test/screenshots/

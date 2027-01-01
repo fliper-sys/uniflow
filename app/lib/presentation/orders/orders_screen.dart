@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
+import '../../theme/widgets.dart';
 import 'order_repository.dart';
 
 String _when(DateTime date) {
@@ -255,18 +256,51 @@ class OrderTimeline extends StatelessWidget {
       ],
     ];
     final colors = Theme.of(context).colorScheme;
+    final done = steps.where((step) => step.$2).length;
+    final current = steps.lastWhere((step) => step.$2).$1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (label, done, time) in steps)
+        if (!stopped) ...[
+          Row(
+            children: [
+              ProgressRing(
+                value: done / steps.length,
+                label: '$done/${steps.length}',
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr(delivered ? 'Completed' : 'In progress'),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    Text(
+                      delivered
+                          ? context.tr(current)
+                          : '${context.tr('Expected by')} ${_when(order.expectedBy)}',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+        ],
+        for (final (label, reached, time) in steps)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
               children: [
                 Icon(
-                  done ? Icons.check_circle_rounded : Icons.circle_outlined,
+                  reached
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
                   size: 20,
-                  color: done ? colors.primary : colors.outline,
+                  color: reached ? colors.primary : colors.outline,
                 ),
                 const SizedBox(width: 10),
                 Expanded(child: Text(context.tr(label))),
@@ -274,8 +308,6 @@ class OrderTimeline extends StatelessWidget {
               ],
             ),
           ),
-        if (!stopped && !delivered)
-          Text('${context.tr('Expected by')} ${_when(order.expectedBy)}'),
       ],
     );
   }

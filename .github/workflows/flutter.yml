@@ -21,3 +21,13 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      - name: Render screens
+        if: always()
+        env:
+          SCREENSHOTS: '1'
+        run: flutter test --update-goldens test/screenshots_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: app/test/screenshots/

@@ -262,4 +262,9 @@ const hausa = <String, String>{
   'Confirm payment': 'Tabbatar da biya',
   'Student says they paid': 'Dalibin ya ce ya biya',
   'Waiting for the vendor to confirm': 'Ana jiran mai sayarwa ya tabbatar',
+  'Market': 'Kasuwa',
+  'Ask a question': 'Yi tambaya',
+  'Picks from every shop': 'Zaɓaɓɓu daga kowane shago',
+  'Completed': 'An kammala',
+  'In progress': 'Ana kan yi',
 };

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_controller.dart';
+import '../../theme/widgets.dart';
 import '../airtime/airtime_screen.dart';
 import '../enrolment/catalogue_repository.dart';
 import '../enrolment/catalogue_screen.dart';
@@ -429,21 +430,21 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               ),
               const SizedBox(height: 16),
-              if (widget.orders case final orders?) ...[
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
+              if (widget.orders case final orders?)
+                MenuTile(
+                  icon: Icons.receipt_long_outlined,
+                  label: context.tr('My orders'),
+                  onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => OrdersScreen(repository: orders),
                     ),
                   ),
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: Text(context.tr('My orders')),
                 ),
-                const SizedBox(height: 16),
-              ],
               if (widget.shops case final shops?) ...[
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
+                MenuTile(
+                  icon: Icons.storefront_outlined,
+                  label: context.tr('My shop'),
+                  onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => MyShopScreen(
                         repository: shops,
@@ -451,49 +452,39 @@ class _ProfileViewState extends State<_ProfileView> {
                       ),
                     ),
                   ),
-                  icon: const Icon(Icons.storefront_outlined),
-                  label: Text(context.tr('My shop')),
                 ),
-                const SizedBox(height: 16),
                 FutureBuilder<bool>(
                   future: _isShopAdmin,
                   builder: (context, snapshot) => snapshot.data != true
                       ? const SizedBox.shrink()
-                      : Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: OutlinedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    ShopApplicationsScreen(repository: shops),
-                              ),
+                      : MenuTile(
+                          icon: Icons.how_to_reg_outlined,
+                          label: 'Shop applications',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ShopApplicationsScreen(repository: shops),
                             ),
-                            icon: const Icon(Icons.how_to_reg_outlined),
-                            label: const Text('Shop applications'),
                           ),
                         ),
                 ),
               ],
-              if (widget.onMembership != null) ...[
-                OutlinedButton.icon(
-                  onPressed: widget.onMembership,
-                  icon: const Icon(Icons.eco_outlined),
-                  label: Text(context.tr('Membership')),
+              if (widget.onMembership case final open?)
+                MenuTile(
+                  icon: Icons.eco_outlined,
+                  label: context.tr('Membership'),
+                  onTap: open,
                 ),
-                const SizedBox(height: 16),
-              ],
-              if (widget.enrolments case final enrolments?) ...[
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
+              if (widget.enrolments case final enrolments?)
+                MenuTile(
+                  icon: Icons.school_outlined,
+                  label: context.tr('Your programme'),
+                  onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => EnrolmentScreen(repository: enrolments),
                     ),
                   ),
-                  icon: const Icon(Icons.school_outlined),
-                  label: Text(context.tr('Your programme')),
                 ),
-                const SizedBox(height: 16),
-              ],
               if (widget.reviews case final reviews?)
                 ReviewEntry(repository: reviews),
               if (widget.catalogue case final catalogue?)

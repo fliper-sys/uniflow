@@ -1,0 +1,140 @@
+// Renders the main screens to PNGs for design review. Skipped in normal runs:
+// SCREENSHOTS=1 flutter test --update-goldens test/screenshots_test.dart
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:uniflow/presentation/market/market_repository.dart';
+import 'package:uniflow/presentation/market/market_screen.dart';
+import 'package:uniflow/presentation/navigation/uniflow_shell.dart';
+import 'package:uniflow/presentation/orders/order_repository.dart';
+import 'package:uniflow/presentation/orders/orders_screen.dart';
+import 'package:uniflow/theme/app_theme.dart';
+
+class _Market implements MarketRepository {
+  static const _food = Vendor(id: 'v1', name: 'Demo Kitchen', whatsapp: '1');
+  static const _tech = Vendor(id: 'v2', name: 'Demo Gadgets');
+
+  @override
+  Future<List<Product>> products() async => const [
+    Product(
+      id: 'p1',
+      name: 'Small chops',
+      category: 'Food',
+      price: 1200,
+      discount: 10,
+      vendor: _food,
+      description: 'Sample product for layout review.',
+    ),
+    Product(
+      id: 'p2',
+      name: 'Phone charger',
+      category: 'Electronics',
+      price: 3500,
+      vendor: _tech,
+    ),
+    Product(id: 'p3', name: 'Zobo', category: 'Food', price: 300, vendor: _food),
+    Product(
+      id: 'p4',
+      name: 'Earphones',
+      category: 'Electronics',
+      price: 2000,
+      vendor: _tech,
+    ),
+  ];
+
+  @override
+  Future<Set<String>> favoriteIds() async => {'p1'};
+
+  @override
+  Future<void> setFavorite(String productId, bool favorite) async {}
+}
+
+class _Orders implements OrderRepository {
+  @override
+  Future<List<Order>> orders({String? shopId}) async => [
+    Order(
+      id: 'o1',
+      vendorName: 'Demo Kitchen',
+      zoneName: 'Within school',
+      etaHours: 2,
+      deliveryFee: 100,
+      itemsTotal: 1080,
+      address: 'Hostel A',
+      phone: '080',
+      status: 'accepted',
+      placedAt: DateTime(2027, 1, 1, 9),
+      acceptedAt: DateTime(2027, 1, 1, 9, 20),
+      lines: const [OrderLine('Small chops', 1080, 1)],
+      payBefore: true,
+      buyerPaidAt: DateTime(2027, 1, 1, 9, 5),
+      paymentConfirmedAt: DateTime(2027, 1, 1, 9, 15),
+    ),
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<void> _loadFonts() async {
+  final dir =
+      '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+  Future<ByteData> read(String name) async =>
+      ByteData.sublistView(await File('$dir/$name').readAsBytes());
+  await (FontLoader('Roboto')
+        ..addFont(read('Roboto-Regular.ttf'))
+        ..addFont(read('Roboto-Medium.ttf'))
+        ..addFont(read('Roboto-Bold.ttf'))
+        ..addFont(read('Roboto-Black.ttf')))
+      .load();
+  await (FontLoader('MaterialIcons')
+        ..addFont(read('MaterialIcons-Regular.otf')))
+      .load();
+}
+
+void main() {
+  final skip = Platform.environment['SCREENSHOTS'] != '1';
+
+  void shot(String name, Widget screen, {ThemeData? theme, String? tap}) {
+    testWidgets(name, (tester) async {
+      await tester.runAsync(_loadFonts);
+      tester.view.physicalSize = const Size(780, 1688);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: theme ?? AppTheme.light,
+          home: screen,
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (tap != null) {
+        await tester.tap(find.text(tap).first);
+        await tester.pumpAndSettle();
+      }
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('screenshots/$name.png'),
+      );
+    }, skip: skip);
+  }
+
+  final shell = UniFlowShell(
+    email: 'student@example.test',
+    onSignOut: () async {},
+    onEnableNotifications: () async => false,
+  );
+  shot('home_light', shell);
+  shot('home_dark', shell, theme: AppTheme.dark);
+  shot('profile', shell, tap: 'Profile');
+  shot('market', Scaffold(body: MarketScreen(repository: _Market())));
+  shot(
+    'product',
+    Scaffold(body: MarketScreen(repository: _Market())),
+    tap: 'Small chops',
+  );
+  shot('orders', OrdersScreen(repository: _Orders()));
+}
