@@ -739,7 +739,9 @@ class _Wordmark extends StatelessWidget {
       children: [
         const BrandLogo(),
         const SizedBox(width: 10),
-        const Wordmark(),
+        const Flexible(
+          child: FittedBox(fit: BoxFit.scaleDown, child: Wordmark()),
+        ),
       ],
     );
   }

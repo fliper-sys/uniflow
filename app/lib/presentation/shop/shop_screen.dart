@@ -260,6 +260,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
                     ? context.tr('Required')
                     : null,
               ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _bio,
                 maxLength: 200,
@@ -267,6 +268,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
                   labelText: context.tr('What do you sell?'),
                 ),
               ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _whatsapp,
                 keyboardType: TextInputType.phone,
@@ -330,6 +332,30 @@ class _MyShopScreenState extends State<MyShopScreen> {
       ),
       TextButton(onPressed: _load, child: Text(context.tr('I have paid, refresh'))),
       if (widget.orders case final orders?) ...[
+        FutureBuilder<List<DeliveryZone>>(
+          future: orders.zones(shop.id),
+          builder: (context, snapshot) {
+            if (snapshot.data?.isEmpty != true) return const SizedBox.shrink();
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.local_shipping_outlined),
+                title: Text(
+                  context.tr('Students cannot order yet. Add a delivery area.'),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ZonesScreen(repository: orders, shopId: shop.id),
+                    ),
+                  );
+                  if (mounted) setState(() {});
+                },
+              ),
+            );
+          },
+        ),
         const Divider(height: 32),
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).push(
@@ -510,6 +536,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                   ? context.tr('Required')
                   : null,
             ),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _price,
               keyboardType: TextInputType.number,
@@ -521,6 +548,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                     : null;
               },
             ),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _discount,
               keyboardType: TextInputType.number,
@@ -536,6 +564,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                     : context.tr('Enter 0 to 90');
               },
             ),
+            const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
@@ -546,6 +575,7 @@ class _ProductDialogState extends State<_ProductDialog> {
               ],
               onChanged: (value) => _category = value ?? 'Other',
             ),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _description,
               maxLength: 500,

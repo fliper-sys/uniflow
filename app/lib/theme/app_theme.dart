@@ -10,9 +10,11 @@ abstract final class AppColors {
   static const line = Color(0xFFE1E4D6);
   static const muted = Color(0xFF5F6F64);
   static const white = Color(0xFFFFFFFF);
-  static const night = Color(0xFF0B0B0B);
-  static const nightCard = Color(0xFF181818);
-  static const moss = Color(0xFF2A2A2A);
+  static const night = Color(0xFF101713);
+  static const nightCard = Color(0xFF1D2821);
+  static const moss = Color(0xFF34443A);
+  static const nightField = Color(0xFF243129);
+  static const nightMuted = Color(0xFFC3CFC7);
   static const peach = Color(0xFFFFA98A);
   static const yellow = Color(0xFFE6DA73);
   // Discover screen.
@@ -53,7 +55,7 @@ ChipThemeData _chips({
   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
 );
 
-InputDecorationTheme _fields(Color fill, Color focus) {
+InputDecorationTheme _fields(Color fill, Color focus, [Color? edge]) {
   OutlineInputBorder border(BorderSide side) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(22),
     borderSide: side,
@@ -62,7 +64,10 @@ InputDecorationTheme _fields(Color fill, Color focus) {
     filled: true,
     fillColor: fill,
     border: border(BorderSide.none),
-    enabledBorder: border(BorderSide.none),
+    // An edge keeps the floating label sitting on the box on dark screens.
+    enabledBorder: border(
+      edge == null ? BorderSide.none : BorderSide(color: edge),
+    ),
     focusedBorder: border(BorderSide(color: focus, width: 1.5)),
   );
 }
@@ -84,8 +89,25 @@ abstract final class AppTheme {
       ),
       iconTheme: const IconThemeData(color: text),
       textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
-      cardTheme: base.cardTheme.copyWith(color: AppColors.nightCard),
-      inputDecorationTheme: _fields(AppColors.nightCard, AppColors.lime),
+      // Drop-down menus are painted with this.
+      canvasColor: AppColors.nightField,
+      popupMenuTheme: const PopupMenuThemeData(color: AppColors.nightField),
+      dialogTheme: const DialogThemeData(backgroundColor: AppColors.nightCard),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.nightCard,
+      ),
+      cardTheme: base.cardTheme.copyWith(
+        color: AppColors.nightCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: AppColors.moss),
+        ),
+      ),
+      inputDecorationTheme: _fields(
+        AppColors.nightField,
+        AppColors.lime,
+        AppColors.moss,
+      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: base.outlinedButtonTheme.style?.copyWith(
           foregroundColor: const WidgetStatePropertyAll(text),
@@ -108,7 +130,7 @@ abstract final class AppTheme {
         onPrimary: AppColors.night,
         surface: AppColors.nightCard,
         onSurface: AppColors.white,
-        onSurfaceVariant: const Color(0xFFA3A3A3),
+        onSurfaceVariant: AppColors.nightMuted,
         secondaryContainer: AppColors.moss,
         outline: AppColors.moss,
       ),
@@ -121,7 +143,7 @@ abstract final class AppTheme {
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.disabled)
-                ? Colors.white38
+                ? Colors.white54
                 : AppColors.night,
           ),
         ),

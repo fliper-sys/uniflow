@@ -374,4 +374,5 @@ const hausa = <String, String>{
   'Plan, calculate and focus': 'Tsara, lissafa, ka maida hankali',
   'Planner': 'Jadawali',
   'GPA': 'GPA',
+  'Students cannot order yet. Add a delivery area.': 'Ɗalibai ba za su iya yin oda ba tukuna. Ƙara wurin kai kaya.',
 };

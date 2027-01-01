@@ -67,7 +67,8 @@ class _CartScreenState extends State<CartScreen> {
               ),
             );
           }
-          return Center(
+          return Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               // Not lazy, so each vendor keeps its chosen area while scrolling.
@@ -82,6 +83,7 @@ class _CartScreenState extends State<CartScreen> {
                         labelText: context.tr('Delivery address or hostel'),
                       ),
                     ),
+                    const SizedBox(height: 14),
                     TextField(
                       controller: _phone,
                       keyboardType: TextInputType.phone,
@@ -251,7 +253,13 @@ class _VendorOrderState extends State<_VendorOrder> {
                     context.tr('This vendor has not set delivery areas yet.'),
                   );
                 }
+                if (zones.length == 1 && _zone == null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() => _zone = zones.single);
+                  });
+                }
                 return DropdownButtonFormField<DeliveryZone>(
+                  key: ValueKey(_zone?.id),
                   initialValue: zones.contains(_zone) ? _zone : null,
                   isExpanded: true,
                   decoration: InputDecoration(

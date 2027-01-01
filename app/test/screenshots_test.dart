@@ -508,13 +508,14 @@ void main() {
       tap: 'New to uni+flow? Create an account');
   shot('discover_light_theme', shell, theme: AppTheme.light, tap: 'Discover');
   shot('cart', CartScreen(cart: fullCart()));
+  shot('cart_dropdown', CartScreen(cart: fullCart()), tap: 'Delivery area');
   shot('orders_many', OrdersScreen(repository: _ManyOrders(), cart: fullCart()));
   shot('orders_many_dark',
       OrdersScreen(repository: _ManyOrders(), cart: fullCart()),
       theme: AppTheme.dark);
   shot('orders_empty',
       OrdersScreen(repository: _NoOrders(), cart: CartController(_NoOrders())));
-  shot('order_open', OrdersScreen(repository: _Orders()), tap: 'Details');
+  shot('order_collapsed', OrdersScreen(repository: _Orders()), tap: 'Hide');
   shot('shop_orders', OrdersScreen(repository: _ManyOrders(), shopId: 'v1'));
   shot('receipt_unpaid',
       ReceiptScreen(order: _unpaid), theme: AppTheme.dark);

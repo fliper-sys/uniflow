@@ -205,9 +205,21 @@ class _Page extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.all(20),
-            child: LayoutBuilder(
-              builder: (context, box) => Center(
-                child: Art(art, height: box.maxHeight * .9, float: true),
+            // A soft light behind the drawing, so the space reads as a stage.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  radius: .65,
+                  colors: [
+                    AppColors.lime.withValues(alpha: .22),
+                    AppColors.lime.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+              child: LayoutBuilder(
+                builder: (context, box) => Center(
+                  child: Art(art, height: box.maxHeight * .9, float: true),
+                ),
               ),
             ),
           ),
@@ -234,7 +246,7 @@ class _Page extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 context.tr(body),
-                style: const TextStyle(color: Colors.white60, fontSize: 14),
+                style: const TextStyle(color: AppColors.nightMuted, fontSize: 15),
               ),
             ],
           ),
