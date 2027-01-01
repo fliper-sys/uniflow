@@ -116,22 +116,24 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
       _busy = true;
       _error = null;
     });
-    final outcome = await runWithStatus(
+    await runWithStatus(
       context,
       working: 'Sending your request',
       busy: 'Sending…',
-      task: () => widget.repository.submit(
-        institutionId: _institutionId!,
-        programmeId: _programmeId!,
-        levelId: _levelId,
-      ),
+      task: () async {
+        await widget.repository.submit(
+          institutionId: _institutionId!,
+          programmeId: _programmeId!,
+          levelId: _levelId,
+        );
+        if (mounted) await _load();
+      },
       successTitle: 'Request sent',
       successMessage: 'An administrator will review your programme.',
       failure:
           'We could not submit your programme. You may already have a request open.',
     );
     if (!mounted) return;
-    if (outcome != StatusOutcome.failed) await _load();
     if (mounted) setState(() => _busy = false);
   }
 

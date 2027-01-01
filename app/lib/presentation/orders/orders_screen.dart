@@ -64,17 +64,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
       context,
       working: 'Updating the order',
       busy: 'Saving…',
-      task: () => switch (action) {
-        'paid' => repository.markPaid(order.id),
-        'confirm' => repository.confirmPayment(order.id),
-        _ => repository.setStatus(order.id, action),
+      task: () async {
+        await switch (action) {
+          'paid' => repository.markPaid(order.id),
+          'confirm' => repository.confirmPayment(order.id),
+          _ => repository.setStatus(order.id, action),
+        };
+        if (mounted) await _load();
       },
       successTitle: confirming ? 'Payment confirmed' : null,
       actionLabel: confirming ? 'View receipt' : null,
       failure: 'That did not work. Please try again.',
     );
     if (!mounted) return;
-    await _load();
+    if (outcome == StatusOutcome.failed) await _load();
     if (!mounted) return;
     setState(() => _busy = false);
     if (outcome == StatusOutcome.action) {

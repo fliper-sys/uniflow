@@ -104,17 +104,19 @@ class _MyShopScreenState extends State<MyShopScreen> {
       _busy = true;
       _error = null;
     });
-    final outcome = await runWithStatus(
+    await runWithStatus(
       context,
       working: working,
       busy: busy,
-      task: action,
+      task: () async {
+        await action();
+        if (mounted) await _load();
+      },
       successTitle: successTitle,
       successMessage: successMessage,
       failure: 'That did not work. Please try again.',
     );
     if (!mounted) return;
-    if (outcome != StatusOutcome.failed) await _load();
     if (mounted) setState(() => _busy = false);
   }
 
