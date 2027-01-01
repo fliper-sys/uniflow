@@ -1,0 +1,43 @@
+name: Flutter checks
+on:
+  push:
+    branches: ['feature/**', main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.x'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # Catches broken icons and launch screens, and gives a test APK.
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uniflow-test-apk
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+      - name: Render screens
+        if: always()
+        env:
+          SCREENSHOTS: '1'
+        run: flutter test --update-goldens test/screenshots_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: app/test/screenshots/

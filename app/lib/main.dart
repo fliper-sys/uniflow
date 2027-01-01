@@ -7,6 +7,8 @@ import 'core/config/app_config.dart';
 import 'l10n/language.dart';
 import 'presentation/auth/auth_callback_screen.dart';
 import 'presentation/auth/auth_gate.dart';
+import 'presentation/onboarding/onboarding_screen.dart';
+import 'presentation/splash/splash_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 
@@ -15,6 +17,7 @@ Future<void> main() async {
   if (kIsWeb) usePathUrlStrategy();
   await ThemeController.load();
   await LanguageController.load();
+  await OnboardingController.load();
 
   if (AppConfig.hasSupabaseConfig) {
     try {
@@ -30,11 +33,14 @@ Future<void> main() async {
     }
   }
 
-  runApp(const UniFlowApp());
+  runApp(const UniFlowApp(splash: true));
 }
 
 class UniFlowApp extends StatelessWidget {
-  const UniFlowApp({super.key});
+  const UniFlowApp({super.key, this.splash = false});
+
+  /// Whether to open with the animated logo.
+  final bool splash;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +59,9 @@ class UniFlowApp extends StatelessWidget {
             settings: RouteSettings(name: initialRoute),
             builder: (_) => initialRoute == '/oauth/consent'
                 ? AuthCallbackScreen(flow: Uri.base.queryParameters['flow'])
-                : const AuthGate(),
+                : splash
+                ? const SplashScreen(child: _Launch())
+                : const _Launch(),
           ),
         ],
         onGenerateRoute: (settings) {
@@ -67,7 +75,7 @@ class UniFlowApp extends StatelessWidget {
           if (settings.name == '/') {
             return MaterialPageRoute<void>(
               settings: settings,
-              builder: (_) => const AuthGate(),
+              builder: (_) => const _Launch(),
             );
           }
           return null;
@@ -75,4 +83,16 @@ class UniFlowApp extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The welcome pages on first launch, then the app.
+class _Launch extends StatelessWidget {
+  const _Launch();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: OnboardingController.seen,
+    builder: (context, seen, _) =>
+        seen ? const AuthGate() : const OnboardingScreen(),
+  );
 }

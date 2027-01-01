@@ -3,6 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/anim.dart';
+import '../../theme/art.dart';
+import '../../theme/svg_icon.dart';
 import 'auth_repository.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -158,15 +161,36 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Theme(data: AppTheme.dark, child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 760;
     return Scaffold(
-      body: SafeArea(
+      body: Container(
+        decoration: BoxDecoration(
+          color: AppColors.night,
+          image: DecorationImage(
+            image: const AssetImage('assets/brand/wallpaper.jpg'),
+            fit: BoxFit.cover,
+            // Dimmed so the form stays easy to read.
+            colorFilter: ColorFilter.mode(
+              Colors.black.withValues(alpha: .25),
+              BlendMode.darken,
+            ),
+          ),
+        ),
+        child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
-            child: ConstrainedBox(
+            child: Container(
               constraints: const BoxConstraints(maxWidth: 460),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.night.withValues(alpha: .93),
+                borderRadius: BorderRadius.circular(30),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -191,7 +215,13 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ],
                   ),
-                  SizedBox(height: isWide ? 48 : 36),
+                  SizedBox(height: isWide ? 24 : 12),
+                  // Plays a few times, then rests. Left out on the long sign-up form.
+                  if (!_isRegistering)
+                    const Center(
+                      child: Motion(Anim.welcome, height: 170, times: 3),
+                    ),
+                  const SizedBox(height: 12),
                   Text(
                     _isRegistering ? context.tr('Make UniFlow yours.') : context.tr('Welcome back.'),
                     style: Theme.of(context).textTheme.headlineMedium,
@@ -221,7 +251,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           _field(
                             controller: _name,
                             label: context.tr('Full name'),
-                            icon: Icons.person_outline_rounded,
+                            icon: const SvgIcon(SvgIcon.user, size: 20),
                             textCapitalization: TextCapitalization.words,
                             validator: (value) =>
                                 (value == null || value.trim().length < 2)
@@ -232,7 +262,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           _field(
                             controller: _phone,
                             label: context.tr('Phone number (optional)'),
-                            icon: Icons.phone_outlined,
+                            icon: const Icon(Icons.phone_outlined, size: 20),
                             keyboardType: TextInputType.phone,
                           ),
                           const SizedBox(height: 14),
@@ -240,7 +270,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         _field(
                           controller: _email,
                           label: context.tr('Email address'),
-                          icon: Icons.mail_outline_rounded,
+                          icon: const SvgIcon('at', size: 20),
                           keyboardType: TextInputType.emailAddress,
                           validator: (value) {
                             final email = value?.trim() ?? '';
@@ -255,7 +285,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         _field(
                           controller: _password,
                           label: context.tr('Password'),
-                          icon: Icons.lock_outline_rounded,
+                          icon: const SvgIcon('lock', size: 20),
                           obscureText: _obscurePassword,
                           suffix: IconButton(
                             tooltip: _obscurePassword
@@ -264,10 +294,9 @@ class _AuthScreenState extends State<AuthScreen> {
                             onPressed: () => setState(
                               () => _obscurePassword = !_obscurePassword,
                             ),
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                            icon: SvgIcon(
+                              _obscurePassword ? 'unlock' : 'lock',
+                              size: 20,
                             ),
                           ),
                           validator: (value) => (value ?? '').length < 8
@@ -287,7 +316,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           _field(
                             controller: _confirmPassword,
                             label: context.tr('Confirm password'),
-                            icon: Icons.lock_outline_rounded,
+                            icon: const SvgIcon('lock', size: 20),
                             obscureText: _obscurePassword,
                             validator: (value) => value != _password.text
                                 ? context.tr('Passwords do not match.')
@@ -360,13 +389,14 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
   Widget _field({
     required TextEditingController controller,
     required String label,
-    required IconData icon,
+    required Widget icon,
     String? Function(String?)? validator,
     TextInputType? keyboardType,
     TextCapitalization textCapitalization = TextCapitalization.none,
@@ -383,7 +413,8 @@ class _AuthScreenState extends State<AuthScreen> {
       enabled: !_isBusy,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, size: 20),
+        prefixIcon: Center(widthFactor: 1, heightFactor: 1, child: icon),
+        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         suffixIcon: suffix,
       ),
     );
@@ -457,23 +488,7 @@ class _AuthWordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.green,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Text(
-            'U',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 20,
-            ),
-          ),
-        ),
+        const BrandLogo(),
         const SizedBox(width: 10),
         Text(
           'uniflow',

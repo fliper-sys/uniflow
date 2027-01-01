@@ -4,7 +4,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import '../enrolment/enrolment_repository.dart';
+import '../orders/order_repository.dart';
+import '../orders/orders_screen.dart';
+import '../orders/payment_screen.dart';
+import '../orders/zones_screen.dart';
 import 'shop_repository.dart';
+import '../../theme/art.dart';
+import '../../theme/status_sheet.dart';
+import '../../theme/anim.dart';
 
 /// Turns a local number such as 0801... into the 234801... form WhatsApp needs.
 String? whatsappNumber(String input) {
@@ -16,9 +23,10 @@ String? whatsappNumber(String input) {
 }
 
 class MyShopScreen extends StatefulWidget {
-  const MyShopScreen({super.key, required this.repository});
+  const MyShopScreen({super.key, required this.repository, this.orders});
 
   final ShopRepository repository;
+  final OrderRepository? orders;
 
   @override
   State<MyShopScreen> createState() => _MyShopScreenState();
@@ -85,21 +93,31 @@ class _MyShopScreenState extends State<MyShopScreen> {
     }
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    String working = 'Saving your changes',
+    String busy = 'Saving…',
+    String? successTitle,
+    String? successMessage,
+  }) async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    try {
-      await action();
-      await _load();
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'That did not work. Please try again.');
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await runWithStatus(
+      context,
+      working: working,
+      busy: busy,
+      task: () async {
+        await action();
+        if (mounted) await _load();
+      },
+      successTitle: successTitle,
+      successMessage: successMessage,
+      failure: 'That did not work. Please try again.',
+    );
+    if (!mounted) return;
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _submit() async {
@@ -111,16 +129,24 @@ class _MyShopScreenState extends State<MyShopScreen> {
       () => _shop == null
           ? widget.repository.apply(_institutionId!, name, bio, number)
           : widget.repository.updateShop(name, bio, number),
+      working: 'Sending your application',
+      busy: 'Sending…',
+      successTitle: 'Application sent',
+      successMessage: 'Your shop will open once it is approved.',
     );
   }
 
   Future<void> _pay(int months) async {
-    await _run(() async {
-      final url = await widget.repository.checkout(months);
-      if (!await launchUrl(url, webOnlyWindowName: '_self')) {
-        throw StateError('Could not open payment page');
-      }
-    });
+    await _run(
+      () async {
+        final url = await widget.repository.checkout(months);
+        if (!await launchUrl(url, webOnlyWindowName: '_self')) {
+          throw StateError('Could not open payment page');
+        }
+      },
+      working: 'Opening secure payment',
+      busy: 'Opening…',
+    );
   }
 
   Future<void> _edit([ShopProduct? product]) async {
@@ -132,6 +158,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
     if (result == null || !mounted) return;
     await _run(
       () => widget.repository.saveProduct(shop.id, result.$1, result.$2),
+      successTitle: 'Saved',
     );
   }
 
@@ -162,7 +189,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('My shop'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LogoLoader()
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
@@ -189,6 +216,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
     final titles = Theme.of(context).textTheme;
     if (shop == null || shop.status == 'rejected') {
       return [
+        const Center(child: Motion(Anim.rocket, height: 150, times: 2)),
         Text(context.tr('Open your shop'), style: titles.headlineMedium),
         const SizedBox(height: 8),
         Text(
@@ -261,6 +289,8 @@ class _MyShopScreenState extends State<MyShopScreen> {
     }
     if (shop.status != 'approved') {
       return [
+        if (shop.status == 'pending')
+          const Center(child: Motion(Anim.teamwork, height: 220, times: 2)),
         Text(shop.name, style: titles.headlineMedium),
         const SizedBox(height: 8),
         Text(
@@ -299,6 +329,41 @@ class _MyShopScreenState extends State<MyShopScreen> {
         ],
       ),
       TextButton(onPressed: _load, child: Text(context.tr('I have paid, refresh'))),
+      if (widget.orders case final orders?) ...[
+        const Divider(height: 32),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  OrdersScreen(repository: orders, shopId: shop.id),
+            ),
+          ),
+          icon: const Icon(Icons.receipt_long_outlined),
+          label: Text(context.tr('Shop orders')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  ZonesScreen(repository: orders, shopId: shop.id),
+            ),
+          ),
+          icon: const Icon(Icons.local_shipping_outlined),
+          label: Text(context.tr('Delivery areas')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  PaymentScreen(repository: orders, shopId: shop.id),
+            ),
+          ),
+          icon: const Icon(Icons.payments_outlined),
+          label: Text(context.tr('Payment options')),
+        ),
+      ],
       const Divider(height: 32),
       FilledButton.icon(
         onPressed: _busy ? null : () => _edit(),
@@ -351,6 +416,11 @@ class _ProductDialogState extends State<_ProductDialog> {
   late final _description = TextEditingController(
     text: widget.product?.description,
   );
+  late final _discount = TextEditingController(
+    text: (widget.product?.discount ?? 0) == 0
+        ? ''
+        : '${widget.product!.discount}',
+  );
   late String _category = _categories.contains(widget.product?.category)
       ? widget.product!.category
       : 'Other';
@@ -363,6 +433,7 @@ class _ProductDialogState extends State<_ProductDialog> {
     _name.dispose();
     _price.dispose();
     _description.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -404,6 +475,7 @@ class _ProductDialogState extends State<_ProductDialog> {
         description: description.isEmpty ? null : description,
         imageUrl: widget.product?.imageUrl,
         published: _published,
+        discount: int.tryParse(_discount.text.trim()) ?? 0,
       ),
       _photo,
     ));
@@ -447,6 +519,21 @@ class _ProductDialogState extends State<_ProductDialog> {
                 return price == null || price <= 0 || price > 100000000
                     ? context.tr('Enter a valid price')
                     : null;
+              },
+            ),
+            TextFormField(
+              controller: _discount,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: context.tr('Discount % (optional)'),
+              ),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                final discount = int.tryParse(text);
+                return text.isEmpty ||
+                        (discount != null && discount >= 0 && discount <= 90)
+                    ? null
+                    : context.tr('Enter 0 to 90');
               },
             ),
             DropdownButtonFormField<String>(
@@ -540,7 +627,7 @@ class _ShopApplicationsScreenState extends State<ShopApplicationsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Shop applications')),
       body: shops == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const LogoLoader()
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [

@@ -42,7 +42,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const UniFlowApp());
-    await tester.tap(find.text('New to UniFlow? Create an account'));
+    final create = find.text('New to UniFlow? Create an account');
+    await tester.ensureVisible(create);
+    await tester.pumpAndSettle();
+    await tester.tap(create);
     await tester.pumpAndSettle();
 
     expect(find.text('Full name'), findsOneWidget);

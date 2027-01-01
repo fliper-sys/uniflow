@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'catalogue_repository.dart';
 import 'enrolment_repository.dart';
+import '../../theme/art.dart';
 
 /// Shows the catalogue button only to approved administrators.
 class CatalogueEntry extends StatefulWidget {
@@ -148,7 +149,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
       body: catalogue == null
           ? Center(
               child: _error == null
-                  ? const CircularProgressIndicator()
+                  ? const LogoLoader()
                   : Text(_error!),
             )
           : ListView(

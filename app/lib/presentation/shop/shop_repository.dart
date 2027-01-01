@@ -35,6 +35,7 @@ class ShopProduct {
     this.description,
     this.imageUrl,
     this.published = true,
+    this.discount = 0,
   });
 
   final String? id;
@@ -44,6 +45,7 @@ class ShopProduct {
   final String? description;
   final String? imageUrl;
   final bool published;
+  final int discount;
 }
 
 class Photo {
@@ -147,7 +149,7 @@ class SupabaseShopRepository implements ShopRepository {
   Future<List<ShopProduct>> products(String shopId) async {
     final rows = await _client
         .from('products')
-        .select('id, name, category, price_naira, description, image_url, status')
+        .select('id, name, category, price_naira, description, image_url, status, discount_percent')
         .eq('vendor_id', shopId)
         .order('created_at', ascending: false);
     return [
@@ -160,6 +162,7 @@ class SupabaseShopRepository implements ShopRepository {
           description: row['description'] as String?,
           imageUrl: row['image_url'] as String?,
           published: row['status'] == 'active',
+          discount: row['discount_percent'] as int? ?? 0,
         ),
     ];
   }
@@ -191,6 +194,7 @@ class SupabaseShopRepository implements ShopRepository {
       'name': product.name,
       'category': product.category,
       'price_naira': product.price,
+      'discount_percent': product.discount,
       'description': product.description,
       'image_url': imageUrl,
       'status': product.published ? 'active' : 'draft',

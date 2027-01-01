@@ -42,6 +42,9 @@ dependencies:
   url_launcher: ^6.3.0
   image_picker: ^1.1.0
   shared_preferences: ^2.3.0
+  flutter_svg: ^2.0.0
+  lottie: ^3.0.0
+  share_plus: ^11.0.0
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +67,20 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/art/
+    - assets/motion/
+    - assets/brand/
+    - assets/icons/
+    - lib/assets/404 error page with cat.json
+    - lib/assets/A Female Employee is Reading Financial Statements.json
+    - lib/assets/Businessman flies up with rocket.json
+    - lib/assets/Employee content.json
+    - lib/assets/Failed.json
+    - lib/assets/Profile user card.json
+    - lib/assets/Shopping bag.json
+    - lib/assets/Tourists on the road.json
+    - lib/assets/success.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

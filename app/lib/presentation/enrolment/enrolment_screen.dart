@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
-import '../../theme/app_theme.dart';
 import 'enrolment_repository.dart';
+import '../../theme/art.dart';
+import '../../theme/anim.dart';
+import '../../theme/status_sheet.dart';
 
 class EnrolmentScreen extends StatefulWidget {
   const EnrolmentScreen({super.key, required this.repository});
@@ -114,23 +116,25 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
       _busy = true;
       _error = null;
     });
-    try {
-      await widget.repository.submit(
-        institutionId: _institutionId!,
-        programmeId: _programmeId!,
-        levelId: _levelId,
-      );
-      if (mounted) await _load();
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => _error =
-              'We could not submit your programme. You may already have a request open.',
+    await runWithStatus(
+      context,
+      working: 'Sending your request',
+      busy: 'Sending…',
+      task: () async {
+        await widget.repository.submit(
+          institutionId: _institutionId!,
+          programmeId: _programmeId!,
+          levelId: _levelId,
         );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+        if (mounted) await _load();
+      },
+      successTitle: 'Request sent',
+      successMessage: 'An administrator will review your programme.',
+      failure:
+          'We could not submit your programme. You may already have a request open.',
+    );
+    if (!mounted) return;
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -141,7 +145,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: _loading
-              ? const CircularProgressIndicator()
+              ? const LogoLoader()
               : ListView(
                   shrinkWrap: true,
                   padding: const EdgeInsets.all(24),
@@ -164,6 +168,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
 
     return [
       if (enrolment != null) ...[
+        const Center(child: Motion(Anim.profiles, height: 180, times: 2)),
         Text(
           enrolment.programmeName,
           style: Theme.of(context).textTheme.titleLarge,
@@ -185,8 +190,9 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
           onChanged: _selectInstitution,
         ),
         if (catalogue != null && catalogue.programmes.isEmpty)
-          Text(
+          EmptyState(
             context.tr('No programmes have been published for this institution yet.'),
+            animation: Anim.profiles,
           ),
         if (catalogue != null && catalogue.programmes.isNotEmpty) ...[
           if (catalogue.departments.isNotEmpty)

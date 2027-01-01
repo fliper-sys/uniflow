@@ -74,3 +74,11 @@ The screens exist, but purchases are disabled until a top-up provider is connect
 ## Vendor shops
 
 Students apply under Profile, My shop. Admins approve under Profile, Shop applications. Approved shops are free for 14 days, then NGN 300 a month (paid for 1, 6 or 12 months). Unpaid shops are hidden from the market. Redeploy `paystack-checkout` and `paystack-webhook` after this change.
+
+## Cart and orders
+
+Vendors set delivery areas, transport cost and delivery time under My shop, and can give each product a discount. Students order one vendor at a time and pay the vendor directly. Order status moves from placed to accepted, on the way and delivered.
+
+All order payments happen outside the app, as cash or a direct transfer. The student taps "I have paid" and the vendor checks and confirms the sale. For pay on delivery this opens once the order is on the way.
+
+Under Payment options, each vendor picks pay on delivery, pay before service, or lets the student choose. Pay before service is a direct transfer to the vendor: the app holds no money and cannot verify it. The student taps "I have paid" and the vendor confirms it in their bank before accepting. A student cannot cancel after paying, so refunds are settled between the two.

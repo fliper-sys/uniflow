@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/art.dart';
+import '../../theme/svg_icon.dart';
 import '../../theme/theme_controller.dart';
+import '../../theme/widgets.dart';
 import '../airtime/airtime_screen.dart';
+import '../discover/discover_screen.dart';
+import 'floating_nav.dart';
 import '../enrolment/catalogue_repository.dart';
 import '../enrolment/catalogue_screen.dart';
 import '../enrolment/enrolment_repository.dart';
@@ -13,6 +18,9 @@ import '../enrolment/review_screen.dart';
 import '../home/home_dashboard.dart';
 import '../market/market_repository.dart';
 import '../market/market_screen.dart';
+import '../orders/cart_controller.dart';
+import '../orders/order_repository.dart';
+import '../orders/orders_screen.dart';
 import '../papers/papers_repository.dart';
 import '../papers/papers_screen.dart';
 import '../shop/shop_repository.dart';
@@ -21,6 +29,7 @@ import '../subscription/subscription_repository.dart';
 import '../subscription/subscription_screen.dart';
 import '../unibot/unibot_repository.dart';
 import '../unibot/unibot_screen.dart';
+import '../../theme/anim.dart';
 
 class UniFlowShell extends StatefulWidget {
   const UniFlowShell({
@@ -36,6 +45,7 @@ class UniFlowShell extends StatefulWidget {
     this.unibot,
     this.papers,
     this.shops,
+    this.orders,
   });
 
   final String? email;
@@ -49,6 +59,7 @@ class UniFlowShell extends StatefulWidget {
   final UniBotRepository? unibot;
   final PapersRepository? papers;
   final ShopRepository? shops;
+  final OrderRepository? orders;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -57,17 +68,52 @@ class UniFlowShell extends StatefulWidget {
 class _UniFlowShellState extends State<UniFlowShell> {
   int _selectedIndex = 0;
   final _chat = <ChatMessage>[];
+  late final CartController? _cart = widget.orders == null
+      ? null
+      : CartController(widget.orders!);
 
   void _push(Widget screen) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
+  void _openMarket() {
+    final market = widget.market;
+    if (market == null) return;
+    _push(
+      Theme(
+        data: AppTheme.market,
+        child: Scaffold(
+          appBar: AppBar(),
+          body: MarketScreen(repository: market, cart: _cart),
+        ),
+      ),
+    );
+  }
+
+  void _askBot(String service, String prompt) {
+    final unibot = widget.unibot;
+    if (unibot == null) return;
+    _push(
+      Scaffold(
+        appBar: AppBar(),
+        body: SafeArea(
+          child: UniBotScreen(
+            repository: unibot,
+            history: _chat,
+            initialService: service,
+            initialText: prompt,
+          ),
+        ),
+      ),
+    );
+  }
+
   static const _destinations = <_Destination>[
-    _Destination('Home', Icons.home_rounded),
-    _Destination('Discover', Icons.explore_outlined),
+    _Destination('Home', Icons.home_rounded, SvgIcon.home),
+    _Destination('Discover', Icons.explore_outlined, 'grid_4_2'),
     _Destination('UniBot', Icons.auto_awesome_outlined),
-    _Destination('Community', Icons.forum_outlined),
-    _Destination('Profile', Icons.person_outline_rounded),
+    _Destination('Community', Icons.forum_outlined, 'chat_2'),
+    _Destination('Profile', Icons.person_outline_rounded, SvgIcon.user),
   ];
 
   Access? _access;
@@ -85,6 +131,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _cart?.dispose();
     super.dispose();
   }
 
@@ -118,7 +165,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
                 onPressed: _loadAccess,
                 child: Text(context.tr('Try again')),
               )
-            : const CircularProgressIndicator(),
+            : const LogoLoader(),
       );
     }
     if (access.hasAccess) return child;
@@ -141,6 +188,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
         reviews: widget.reviews,
         catalogue: widget.catalogue,
         shops: widget.shops,
+        orders: widget.orders,
         onMembership: subscriptions == null || access == null
             ? null
             : () => Navigator.of(context).push(
@@ -166,6 +214,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
     return _gated(switch (_selectedIndex) {
       0 => HomeDashboard(
         onNavigate: _select,
+        onMarket: market == null ? null : _openMarket,
         onAirtime: () => _push(const AirtimeScreen()),
         onPapers: papers == null
             ? null
@@ -175,7 +224,14 @@ class _UniFlowShellState extends State<UniFlowShell> {
         repository: unibot,
         history: _chat,
       ),
-      1 when market != null => MarketScreen(repository: market),
+      1 => DiscoverScreen(
+        onAskBot: _askBot,
+        onMarket: _openMarket,
+        onAirtime: () => _push(const AirtimeScreen()),
+        onPapers: papers == null
+            ? null
+            : () => _push(PapersScreen(repository: papers, unibot: unibot)),
+      ),
       _ => _SectionView(destination: _destinations[_selectedIndex]),
     });
   }
@@ -209,42 +265,28 @@ class _UniFlowShellState extends State<UniFlowShell> {
           );
         }
 
+        // Discover is black in either theme, so its surroundings are too.
+        final black =
+            _selectedIndex == 1 ||
+            Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
+          backgroundColor: _selectedIndex == 1 ? AppColors.night : null,
           body: SafeArea(child: content),
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: NavigationBarTheme(
-                  data: NavigationBarThemeData(
-                    iconTheme: WidgetStateProperty.resolveWith(
-                      (states) => IconThemeData(
-                        color: states.contains(WidgetState.selected)
-                            ? AppColors.green
-                            : Colors.white,
-                      ),
+              child: FloatingNav(
+                dark: black,
+                selected: _selectedIndex,
+                onSelected: _select,
+                items: [
+                  for (final destination in _destinations)
+                    (
+                      label: context.tr(destination.label),
+                      icon: (bool selected) =>
+                          destination.glyph(selected: selected),
                     ),
-                    labelTextStyle: const WidgetStatePropertyAll(
-                      TextStyle(color: Colors.white, fontSize: 11),
-                    ),
-                  ),
-                  child: NavigationBar(
-                    selectedIndex: _selectedIndex,
-                    onDestinationSelected: _select,
-                    height: 68,
-                    backgroundColor: AppColors.green,
-                    indicatorColor: AppColors.canvas,
-                    destinations: [
-                      for (final destination in _destinations)
-                        NavigationDestination(
-                          icon: Icon(destination.icon),
-                          selectedIcon: Icon(destination.selectedIcon),
-                          label: context.tr(destination.label),
-                        ),
-                    ],
-                  ),
-                ),
+                ],
               ),
             ),
           ),
@@ -264,6 +306,7 @@ class _ProfileView extends StatefulWidget {
     required this.catalogue,
     required this.onMembership,
     required this.shops,
+    required this.orders,
   });
 
   final String? email;
@@ -274,6 +317,7 @@ class _ProfileView extends StatefulWidget {
   final CatalogueRepository? catalogue;
   final VoidCallback? onMembership;
   final ShopRepository? shops;
+  final OrderRepository? orders;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -330,11 +374,12 @@ class _ProfileViewState extends State<_ProfileView> {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -347,14 +392,65 @@ class _ProfileViewState extends State<_ProfileView> {
                 context.tr('Account and device settings'),
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+              SoftCard(
+                padding: EdgeInsets.zero,
+                child: BrandTrace(
+                  opacity: .14,
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: Theme.of(context).colorScheme.surface,
+                          child: SvgIcon(
+                            SvgIcon.user,
+                            size: 28,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('Signed in with email'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            widget.email ?? '',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SoftCard(
+                color: Theme.of(context).colorScheme.surface,
+                padding: const EdgeInsets.all(14),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    children: [
               ValueListenableBuilder<ThemeMode>(
                 valueListenable: ThemeController.mode,
                 builder: (context, mode, _) => SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
                   segments: [
                     ButtonSegment(value: ThemeMode.system, label: Text(context.tr('Auto'))),
-                    ButtonSegment(value: ThemeMode.light, label: Text(context.tr('Light'))),
-                    ButtonSegment(value: ThemeMode.dark, label: Text(context.tr('Dark'))),
+                    ButtonSegment(value: ThemeMode.light, icon: const SvgIcon(SvgIcon.light, size: 18), label: Text(context.tr('Light'))),
+                    ButtonSegment(value: ThemeMode.dark, icon: const SvgIcon(SvgIcon.dark, size: 18), label: Text(context.tr('Dark'))),
                   ],
                   selected: {mode},
                   onSelectionChanged: (value) =>
@@ -365,6 +461,7 @@ class _ProfileViewState extends State<_ProfileView> {
               ValueListenableBuilder<String>(
                 valueListenable: LanguageController.language,
                 builder: (context, language, _) => SegmentedButton<String>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(value: 'en', label: Text('English')),
                     ButtonSegment(value: 'ha', label: Text('Hausa')),
@@ -374,99 +471,66 @@ class _ProfileViewState extends State<_ProfileView> {
                       LanguageController.set(value.first),
                 ),
               ),
-              const SizedBox(height: 16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  border: Border.all(color: Theme.of(context).colorScheme.outline),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                      child: Icon(
-                        Icons.person_outline_rounded,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('Signed in with email'),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            widget.email ?? '',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              if (widget.shops case final shops?) ...[
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
+              if (widget.orders case final orders?)
+                MenuTile(
+                  icon: const SvgIcon('receipt'),
+                  label: context.tr('My orders'),
+                  onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => MyShopScreen(repository: shops),
+                      builder: (_) => OrdersScreen(repository: orders),
                     ),
                   ),
-                  icon: const Icon(Icons.storefront_outlined),
-                  label: Text(context.tr('My shop')),
                 ),
-                const SizedBox(height: 16),
+              if (widget.shops case final shops?) ...[
+                MenuTile(
+                  icon: const SvgIcon(SvgIcon.shop),
+                  label: context.tr('My shop'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MyShopScreen(
+                        repository: shops,
+                        orders: widget.orders,
+                      ),
+                    ),
+                  ),
+                ),
                 FutureBuilder<bool>(
                   future: _isShopAdmin,
                   builder: (context, snapshot) => snapshot.data != true
                       ? const SizedBox.shrink()
-                      : Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: OutlinedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    ShopApplicationsScreen(repository: shops),
-                              ),
+                      : MenuTile(
+                          icon: const Icon(Icons.how_to_reg_outlined),
+                          label: 'Shop applications',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ShopApplicationsScreen(repository: shops),
                             ),
-                            icon: const Icon(Icons.how_to_reg_outlined),
-                            label: const Text('Shop applications'),
                           ),
                         ),
                 ),
               ],
-              if (widget.onMembership != null) ...[
-                OutlinedButton.icon(
-                  onPressed: widget.onMembership,
-                  icon: const Icon(Icons.eco_outlined),
-                  label: Text(context.tr('Membership')),
+              if (widget.onMembership case final open?)
+                MenuTile(
+                  icon: const SvgIcon('badge_dollar'),
+                  label: context.tr('Membership'),
+                  onTap: open,
                 ),
-                const SizedBox(height: 16),
-              ],
-              if (widget.enrolments case final enrolments?) ...[
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
+              if (widget.enrolments case final enrolments?)
+                MenuTile(
+                  icon: const SvgIcon('memo_pad'),
+                  label: context.tr('Your programme'),
+                  onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => EnrolmentScreen(repository: enrolments),
                     ),
                   ),
-                  icon: const Icon(Icons.school_outlined),
-                  label: Text(context.tr('Your programme')),
                 ),
-                const SizedBox(height: 16),
-              ],
               if (widget.reviews case final reviews?)
                 ReviewEntry(repository: reviews),
               if (widget.catalogue case final catalogue?)
@@ -476,7 +540,7 @@ class _ProfileViewState extends State<_ProfileView> {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,10 +574,13 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               ),
               const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _signOut,
-                icon: const Icon(Icons.logout_rounded),
-                label: Text(context.tr('Sign out')),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _signOut,
+                  icon: const Icon(Icons.logout_rounded),
+                  label: Text(context.tr('Sign out')),
+                ),
               ),
             ],
           ),
@@ -598,10 +665,12 @@ class _SideNavItem extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 13),
               child: Row(
                 children: [
-                  Icon(
-                    selected ? destination.selectedIcon : destination.icon,
-                    size: 20,
-                    color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                  IconTheme.merge(
+                    data: IconThemeData(
+                      size: 20,
+                      color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    child: destination.glyph(selected: selected),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -637,7 +706,7 @@ class _SectionView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(destination.selectedIcon, size: 40, color: Theme.of(context).colorScheme.primary),
+              const Motion(Anim.teamwork, height: 220, times: 2),
               const SizedBox(height: 18),
               Text(
                 context.tr(destination.label),
@@ -665,23 +734,7 @@ class _Wordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: AppColors.green,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          alignment: Alignment.center,
-          child: const Text(
-            'U',
-            style: TextStyle(
-              color: AppColors.white,
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
+        const BrandLogo(),
         const SizedBox(width: 10),
         Text(
           'uniflow',
@@ -698,10 +751,16 @@ class _Wordmark extends StatelessWidget {
 }
 
 class _Destination {
-  const _Destination(this.label, this.icon);
+  const _Destination(this.label, this.icon, [this.svg]);
 
   final String label;
   final IconData icon;
+  final String? svg;
+
+  Widget glyph({required bool selected}) => switch (svg) {
+    final name? => SvgIcon(name),
+    null => Icon(selected ? selectedIcon : icon),
+  };
 
   IconData get selectedIcon => switch (label) {
     'Home' => Icons.home_rounded,

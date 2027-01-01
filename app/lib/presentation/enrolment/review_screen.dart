@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'review_repository.dart';
+import '../../theme/art.dart';
 
 /// Shows the review button only to approved administrators.
 class ReviewEntry extends StatefulWidget {
@@ -114,7 +115,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Review requests')),
       body: requests == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const LogoLoader()
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [

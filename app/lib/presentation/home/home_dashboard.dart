@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/art.dart';
+import '../../theme/svg_icon.dart';
+import '../../theme/theme_controller.dart';
+import '../../theme/widgets.dart';
 
 class HomeDashboard extends StatelessWidget {
   const HomeDashboard({
@@ -9,11 +13,18 @@ class HomeDashboard extends StatelessWidget {
     required this.onNavigate,
     this.onAirtime,
     this.onPapers,
+    this.onMarket,
   });
 
   final ValueChanged<int> onNavigate;
   final VoidCallback? onAirtime;
   final VoidCallback? onPapers;
+  final VoidCallback? onMarket;
+
+  void _market() {
+    final open = onMarket;
+    open == null ? onNavigate(1) : open();
+  }
 
   static const _modules = <_CampusModule>[
     _CampusModule(
@@ -89,7 +100,7 @@ class HomeDashboard extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   horizontalPadding,
-                  22,
+                  14,
                   horizontalPadding,
                   42,
                 ),
@@ -97,17 +108,26 @@ class HomeDashboard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _TopBar(onNavigate: onNavigate, isWide: isWide),
-                    const SizedBox(height: 36),
+                    const SizedBox(height: 16),
+                    Text(
+                      '${context.tr(greetingFor(DateTime.now()))} 👋',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 4),
                     Text(
                       context.tr('Your campus life,'),
-                      style: Theme.of(context).textTheme.headlineLarge,
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(fontSize: isWide ? 42 : 34),
                     ),
                     Text(
                       context.tr('in one flow.'),
                       style: Theme.of(context).textTheme.headlineLarge
-                          ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                          ?.copyWith(
+                            fontSize: isWide ? 42 : 34,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 540),
                       child: Text(
@@ -115,26 +135,12 @@ class HomeDashboard extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        if (onAirtime != null)
-                          FilledButton.icon(
-                            onPressed: onAirtime,
-                            icon: const Icon(Icons.phone_android_rounded),
-                            label: Text(context.tr('Airtime & data')),
-                          ),
-                        if (onPapers != null)
-                          OutlinedButton.icon(
-                            onPressed: onPapers,
-                            icon: const Icon(Icons.description_outlined),
-                            label: Text(context.tr('Past questions')),
-                          ),
-                      ],
+                    const SizedBox(height: 14),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: _shortcuts(context),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 14),
                     if (isWide)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,14 +152,18 @@ class HomeDashboard extends StatelessWidget {
                       )
                     else ...[
                       _UniBotCard(onTap: () => onNavigate(2)),
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 18),
                       _sectionTitle(
                         context,
                         'Find your space',
                         'Explore all eight parts of campus life',
                       ),
-                      const SizedBox(height: 15),
-                      _ModuleGrid(modules: _modules, onNavigate: onNavigate),
+                      const SizedBox(height: 10),
+                      _ModuleGrid(
+          modules: _modules,
+          onNavigate: onNavigate,
+          onMarket: _market,
+        ),
                       const SizedBox(height: 24),
                       _nextSteps(context),
                     ],
@@ -164,6 +174,40 @@ class HomeDashboard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _shortcuts(BuildContext context) {
+    final tiles = [
+      ActionTile(
+        icon: const SvgIcon(SvgIcon.shop),
+        label: context.tr('Market'),
+        selected: true,
+        onTap: _market,
+      ),
+      if (onPapers case final open?)
+        ActionTile(
+          icon: const SvgIcon('memo_pad'),
+          label: context.tr('Past questions'),
+          onTap: open,
+        ),
+      if (onAirtime case final open?)
+        ActionTile(
+          icon: const SvgIcon(SvgIcon.mobile),
+          label: context.tr('Airtime & data'),
+          onTap: open,
+        ),
+    ];
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, tile) in tiles.indexed) ...[
+            if (index > 0) const SizedBox(width: 10),
+            Expanded(child: tile),
+          ],
+        ],
+      ),
     );
   }
 
@@ -179,7 +223,11 @@ class HomeDashboard extends StatelessWidget {
           'Explore all eight parts of campus life',
         ),
         const SizedBox(height: 15),
-        _ModuleGrid(modules: _modules, onNavigate: onNavigate),
+        _ModuleGrid(
+          modules: _modules,
+          onNavigate: onNavigate,
+          onMarket: _market,
+        ),
       ],
     );
   }
@@ -224,23 +272,7 @@ class _TopBar extends StatelessWidget {
     return Row(
       children: [
         if (!isWide) ...[
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.green,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'U',
-              style: TextStyle(
-                color: AppColors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
+          const BrandLogo(),
           const SizedBox(width: 10),
           Text(
             'uniflow',
@@ -253,20 +285,37 @@ class _TopBar extends StatelessWidget {
           ),
         ],
         const Spacer(),
+        IconButton(
+          tooltip: context.tr(
+            Theme.of(context).brightness == Brightness.dark ? 'Light' : 'Dark',
+          ),
+          onPressed: () => ThemeController.set(
+            Theme.of(context).brightness == Brightness.dark
+                ? ThemeMode.light
+                : ThemeMode.dark,
+          ),
+          icon: SvgIcon(
+            Theme.of(context).brightness == Brightness.dark
+                ? SvgIcon.light
+                : SvgIcon.dark,
+            color: Theme.of(context).colorScheme.onSurface,
+            size: 26,
+          ),
+        ),
         if (isWide)
           TextButton.icon(
             onPressed: () => onNavigate(4),
-            icon: const Icon(Icons.person_outline_rounded, size: 19),
+            icon: const SvgIcon(SvgIcon.user, size: 20),
             label: Text(context.tr('Set up profile')),
           )
         else
           IconButton(
             tooltip: context.tr('Set up profile'),
             onPressed: () => onNavigate(4),
-            icon: Icon(
-              Icons.account_circle_outlined,
+            icon: SvgIcon(
+              SvgIcon.user,
               color: Theme.of(context).colorScheme.onSurface,
-              size: 27,
+              size: 26,
             ),
           ),
       ],
@@ -274,6 +323,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+/// The large feature card at the top of home.
 class _UniBotCard extends StatelessWidget {
   const _UniBotCard({required this.onTap});
 
@@ -281,99 +331,140 @@ class _UniBotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.ink,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.green,
-                  borderRadius: BorderRadius.circular(15),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? AppColors.night : AppColors.white;
+    return SoftCard(
+      onTap: onTap,
+      padding: EdgeInsets.zero,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark
+            ? const [AppColors.lime, AppColors.lime]
+            : const [AppColors.green, AppColors.ink],
+      ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (dark)
+                  const Center(child: Art('learner', height: 104))
+                else
+                Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 72,
+                        color: AppColors.lime.withValues(alpha: .28),
+                      ),
+                      const Art('unibot', height: 76, float: true),
+                    ],
+                  ),
+                Text(
+                  'UniBot',
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: AppColors.lime,
-                  size: 25,
+                const SizedBox(height: 2),
+                Text(
+                  context.tr('A study question, a plan, or something you want to find?'),
+                  style: TextStyle(
+                    color: ink.withValues(alpha: .8),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 10),
+                Row(
                   children: [
-                    const Text(
-                      'UniBot',
-                      style: TextStyle(
-                        color: AppColors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 9,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: dark ? AppColors.night : AppColors.peach,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          context.tr('Ask a question'),
+                          style: TextStyle(
+                            color: dark ? Colors.white : AppColors.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      context.tr('A study question, a plan, or something you want to find?'),
-                      style: TextStyle(
-                        color: AppColors.white.withValues(alpha: .76),
-                        fontSize: 13,
-                        height: 1.4,
+                    const Spacer(),
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: dark ? AppColors.night : Colors.white24,
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.white,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.arrow_forward_rounded,
-                color: AppColors.lime,
-                size: 20,
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
+/// Staggered columns of module cards, alternating tall and short.
 class _ModuleGrid extends StatelessWidget {
-  const _ModuleGrid({required this.modules, required this.onNavigate});
+  const _ModuleGrid({
+    required this.modules,
+    required this.onNavigate,
+    required this.onMarket,
+  });
 
   final List<_CampusModule> modules;
   final ValueChanged<int> onNavigate;
+  final VoidCallback onMarket;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 800
-            ? 4
-            : constraints.maxWidth >= 520
-            ? 3
-            : 2;
-        final ratio = columns == 2 ? 1.28 : 1.05;
-        return GridView.builder(
-          itemCount: modules.length,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: ratio,
-          ),
-          itemBuilder: (context, index) => _ModuleCard(
-            module: modules[index],
-            onTap: () => onNavigate(modules[index].destinationIndex),
-          ),
+        final columns = constraints.maxWidth >= 720 ? 4 : 2;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var column = 0; column < columns; column++) ...[
+              if (column > 0) const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (var i = column; i < modules.length; i += columns)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _ModuleCard(
+                          module: modules[i],
+                          tall: (i ~/ columns + column).isEven,
+                          onTap: modules[i].name == 'UniMarket'
+                              ? onMarket
+                              : () => onNavigate(modules[i].destinationIndex),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
         );
       },
     );
@@ -381,56 +472,70 @@ class _ModuleGrid extends StatelessWidget {
 }
 
 class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({required this.module, required this.onTap});
+  const _ModuleCard({
+    required this.module,
+    required this.tall,
+    required this.onTap,
+  });
 
   final _CampusModule module;
+  final bool tall;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(15),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 37,
-                height: 37,
-                decoration: BoxDecoration(
-                  color: module.tint,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Icon(module.icon, color: AppColors.night, size: 19),
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SoftCard(
+      onTap: onTap,
+      color: tall ? null : colors.surface,
+      padding: const EdgeInsets.all(16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: tall ? 140 : 108,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: dark
+                    ? module.accent
+                    : tall
+                    ? colors.surface
+                    : module.tint,
+                shape: BoxShape.circle,
               ),
-              const Spacer(),
-              Text(
-                module.name,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
+              alignment: Alignment.center,
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  size: 20,
+                color: dark
+                    ? AppColors.night
+                    : tall
+                    ? colors.primary
+                    : AppColors.night,
                 ),
+                child: module.name == 'UniMarket'
+                    ? const SvgIcon(SvgIcon.shop)
+                    : Icon(module.icon),
               ),
-              const SizedBox(height: 4),
-              Text(
-                context.tr(module.description),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 11,
-                  height: 1.35,
-                ),
+            ),
+            SizedBox(height: tall ? 40 : 16),
+            Text(module.name, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              context.tr(module.description),
+              style: TextStyle(
+                color: colors.onSurface.withValues(alpha: .75),
+                fontSize: 11,
+                height: 1.35,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -528,4 +633,10 @@ class _CampusModule {
   final IconData icon;
   final Color tint;
   final int destinationIndex;
+
+  Color get accent => switch (name) {
+    'UniStudy' || 'UniConnect' || 'UniFinance' => AppColors.lime,
+    'UniMarket' || 'UniCareer' => AppColors.peach,
+    _ => AppColors.yellow,
+  };
 }
