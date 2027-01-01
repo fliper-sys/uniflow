@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
+import '../../theme/art.dart';
 
 import 'unibot_repository.dart';
 
@@ -19,6 +20,8 @@ class UniBotScreen extends StatefulWidget {
     required this.history,
     this.paperId,
     this.paperTitle,
+    this.initialService = 'ask',
+    this.initialText = '',
   });
 
   final UniBotRepository repository;
@@ -27,14 +30,16 @@ class UniBotScreen extends StatefulWidget {
   final List<ChatMessage> history;
   final String? paperId;
   final String? paperTitle;
+  final String initialService;
+  final String initialText;
 
   @override
   State<UniBotScreen> createState() => _UniBotScreenState();
 }
 
 class _UniBotScreenState extends State<UniBotScreen> {
-  final _input = TextEditingController();
-  String _service = 'ask';
+  late final _input = TextEditingController(text: widget.initialText);
+  late String _service = widget.initialService;
   bool _busy = false;
   String? _error;
 
@@ -118,6 +123,8 @@ class _UniBotScreenState extends State<UniBotScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      const Art('creator', height: 130, float: true),
+                      const SizedBox(height: 10),
                       Text(context.tr('Pick a service and type below.')),
                       const SizedBox(height: 16),
                       for (final starter in const [

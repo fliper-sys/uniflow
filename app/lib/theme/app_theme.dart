@@ -4,16 +4,23 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   static const ink = Color(0xFF14291F);
   static const green = Color(0xFF0F4D35);
-  static const lime = Color(0xFFBFD97A);
+  static const lime = Color(0xFF7BC47F);
   static const canvas = Color(0xFFF5F3E8);
   static const softGreen = Color(0xFFE3EDD9);
   static const line = Color(0xFFE1E4D6);
   static const muted = Color(0xFF5F6F64);
   static const white = Color(0xFFFFFFFF);
-  static const night = Color(0xFF111A12);
-  static const nightCard = Color(0xFF1C281D);
-  static const moss = Color(0xFF3A4A2A);
-  static const peach = Color(0xFFFFBE98);
+  static const night = Color(0xFF0B0B0B);
+  static const nightCard = Color(0xFF181818);
+  static const moss = Color(0xFF2A2A2A);
+  static const peach = Color(0xFFFFA98A);
+  static const yellow = Color(0xFFE6DA73);
+  // Discover screen.
+  static const zing = Color(0xFFC0F77F);
+  static const coral = Color(0xFFF07458);
+  static const sky = Color(0xFF86D4FF);
+  static const mint = Color(0xFFD6F9A8);
+  static const lavender = Color(0xFFC0B8F8);
   static const sage = Color(0xFFCEDAC4);
 }
 
@@ -86,7 +93,7 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: _chips(
-        on: AppColors.lime,
+        on: AppColors.peach,
         onText: AppColors.night,
         off: AppColors.nightCard,
         offText: text,
@@ -101,7 +108,7 @@ abstract final class AppTheme {
         onPrimary: AppColors.night,
         surface: AppColors.nightCard,
         onSurface: AppColors.white,
-        onSurfaceVariant: const Color(0xFFB7C4B4),
+        onSurfaceVariant: const Color(0xFFA3A3A3),
         secondaryContainer: AppColors.moss,
         outline: AppColors.moss,
       ),

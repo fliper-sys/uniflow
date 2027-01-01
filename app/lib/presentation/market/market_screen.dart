@@ -467,7 +467,7 @@ class _ProductImage extends StatelessWidget {
       decoration: const BoxDecoration(
         gradient: RadialGradient(
           radius: .9,
-          colors: [Color(0xFF55703A), AppColors.nightCard],
+          colors: [Color(0xFF33503A), AppColors.nightCard],
         ),
       ),
       child: Center(child: Icon(_icon, size: 52, color: AppColors.lime)),

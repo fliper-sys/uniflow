@@ -7,6 +7,8 @@ import '../../theme/svg_icon.dart';
 import '../../theme/theme_controller.dart';
 import '../../theme/widgets.dart';
 import '../airtime/airtime_screen.dart';
+import '../discover/discover_screen.dart';
+import 'floating_nav.dart';
 import '../enrolment/catalogue_repository.dart';
 import '../enrolment/catalogue_screen.dart';
 import '../enrolment/enrolment_repository.dart';
@@ -73,9 +75,41 @@ class _UniFlowShellState extends State<UniFlowShell> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
+  void _openMarket() {
+    final market = widget.market;
+    if (market == null) return;
+    _push(
+      Theme(
+        data: AppTheme.market,
+        child: Scaffold(
+          appBar: AppBar(),
+          body: MarketScreen(repository: market, cart: _cart),
+        ),
+      ),
+    );
+  }
+
+  void _askBot(String service, String prompt) {
+    final unibot = widget.unibot;
+    if (unibot == null) return;
+    _push(
+      Scaffold(
+        appBar: AppBar(),
+        body: SafeArea(
+          child: UniBotScreen(
+            repository: unibot,
+            history: _chat,
+            initialService: service,
+            initialText: prompt,
+          ),
+        ),
+      ),
+    );
+  }
+
   static const _destinations = <_Destination>[
     _Destination('Home', Icons.home_rounded, SvgIcon.home),
-    _Destination('Discover', Icons.explore_outlined, SvgIcon.shop),
+    _Destination('Discover', Icons.explore_outlined),
     _Destination('UniBot', Icons.auto_awesome_outlined),
     _Destination('Community', Icons.forum_outlined),
     _Destination('Profile', Icons.person_outline_rounded, SvgIcon.user),
@@ -179,6 +213,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
     return _gated(switch (_selectedIndex) {
       0 => HomeDashboard(
         onNavigate: _select,
+        onMarket: market == null ? null : _openMarket,
         onAirtime: () => _push(const AirtimeScreen()),
         onPapers: papers == null
             ? null
@@ -188,7 +223,14 @@ class _UniFlowShellState extends State<UniFlowShell> {
         repository: unibot,
         history: _chat,
       ),
-      1 when market != null => MarketScreen(repository: market, cart: _cart),
+      1 => DiscoverScreen(
+        onAskBot: _askBot,
+        onMarket: _openMarket,
+        onAirtime: () => _push(const AirtimeScreen()),
+        onPapers: papers == null
+            ? null
+            : () => _push(PapersScreen(repository: papers, unibot: unibot)),
+      ),
       _ => _SectionView(destination: _destinations[_selectedIndex]),
     });
   }
@@ -222,42 +264,28 @@ class _UniFlowShellState extends State<UniFlowShell> {
           );
         }
 
+        // Discover is black in either theme, so its surroundings are too.
+        final black =
+            _selectedIndex == 1 ||
+            Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
+          backgroundColor: _selectedIndex == 1 ? AppColors.night : null,
           body: SafeArea(child: content),
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: NavigationBarTheme(
-                  data: NavigationBarThemeData(
-                    iconTheme: WidgetStateProperty.resolveWith(
-                      (states) => IconThemeData(
-                        color: states.contains(WidgetState.selected)
-                            ? AppColors.green
-                            : Colors.white,
-                      ),
+              child: FloatingNav(
+                dark: black,
+                selected: _selectedIndex,
+                onSelected: _select,
+                items: [
+                  for (final destination in _destinations)
+                    (
+                      label: context.tr(destination.label),
+                      icon: (bool selected) =>
+                          destination.glyph(selected: selected),
                     ),
-                    labelTextStyle: const WidgetStatePropertyAll(
-                      TextStyle(color: Colors.white, fontSize: 11),
-                    ),
-                  ),
-                  child: NavigationBar(
-                    selectedIndex: _selectedIndex,
-                    onDestinationSelected: _select,
-                    height: 68,
-                    backgroundColor: AppColors.green,
-                    indicatorColor: AppColors.canvas,
-                    destinations: [
-                      for (final destination in _destinations)
-                        NavigationDestination(
-                          icon: destination.glyph(selected: false),
-                          selectedIcon: destination.glyph(selected: true),
-                          label: context.tr(destination.label),
-                        ),
-                    ],
-                  ),
-                ),
+                ],
               ),
             ),
           ),

@@ -13,11 +13,18 @@ class HomeDashboard extends StatelessWidget {
     required this.onNavigate,
     this.onAirtime,
     this.onPapers,
+    this.onMarket,
   });
 
   final ValueChanged<int> onNavigate;
   final VoidCallback? onAirtime;
   final VoidCallback? onPapers;
+  final VoidCallback? onMarket;
+
+  void _market() {
+    final open = onMarket;
+    open == null ? onNavigate(1) : open();
+  }
 
   static const _modules = <_CampusModule>[
     _CampusModule(
@@ -152,7 +159,11 @@ class HomeDashboard extends StatelessWidget {
                         'Explore all eight parts of campus life',
                       ),
                       const SizedBox(height: 10),
-                      _ModuleGrid(modules: _modules, onNavigate: onNavigate),
+                      _ModuleGrid(
+          modules: _modules,
+          onNavigate: onNavigate,
+          onMarket: _market,
+        ),
                       const SizedBox(height: 24),
                       _nextSteps(context),
                     ],
@@ -172,7 +183,7 @@ class HomeDashboard extends StatelessWidget {
         icon: const SvgIcon(SvgIcon.shop),
         label: context.tr('Market'),
         selected: true,
-        onTap: () => onNavigate(1),
+        onTap: _market,
       ),
       if (onPapers case final open?)
         ActionTile(
@@ -212,7 +223,11 @@ class HomeDashboard extends StatelessWidget {
           'Explore all eight parts of campus life',
         ),
         const SizedBox(height: 15),
-        _ModuleGrid(modules: _modules, onNavigate: onNavigate),
+        _ModuleGrid(
+          modules: _modules,
+          onNavigate: onNavigate,
+          onMarket: _market,
+        ),
       ],
     );
   }
@@ -316,13 +331,17 @@ class _UniBotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? AppColors.night : AppColors.white;
     return SoftCard(
       onTap: onTap,
       padding: EdgeInsets.zero,
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColors.green, AppColors.ink],
+        colors: dark
+            ? const [AppColors.lime, AppColors.lime]
+            : const [AppColors.green, AppColors.ink],
       ),
       child: Stack(
         children: [
@@ -331,21 +350,24 @@ class _UniBotCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (dark)
+                  const Center(child: Art('learner', height: 104))
+                else
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 72,
-                      color: AppColors.lime.withValues(alpha: .28),
-                    ),
-                    const Art('unibot', height: 76, float: true),
-                  ],
-                ),
-                const Text(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 72,
+                        color: AppColors.lime.withValues(alpha: .28),
+                      ),
+                      const Art('unibot', height: 76, float: true),
+                    ],
+                  ),
+                Text(
                   'UniBot',
                   style: TextStyle(
-                    color: AppColors.white,
+                    color: ink,
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                   ),
@@ -354,7 +376,7 @@ class _UniBotCard extends StatelessWidget {
                 Text(
                   context.tr('A study question, a plan, or something you want to find?'),
                   style: TextStyle(
-                    color: AppColors.white.withValues(alpha: .8),
+                    color: ink.withValues(alpha: .8),
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -368,14 +390,14 @@ class _UniBotCard extends StatelessWidget {
                           horizontal: 16,
                           vertical: 9,
                         ),
-                        decoration: const ShapeDecoration(
-                          color: AppColors.peach,
-                          shape: StadiumBorder(),
+                        decoration: ShapeDecoration(
+                          color: dark ? AppColors.night : AppColors.peach,
+                          shape: const StadiumBorder(),
                         ),
                         child: Text(
                           context.tr('Ask a question'),
-                          style: const TextStyle(
-                            color: AppColors.ink,
+                          style: TextStyle(
+                            color: dark ? Colors.white : AppColors.ink,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -383,9 +405,9 @@ class _UniBotCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 18,
-                      backgroundColor: Colors.white24,
+                      backgroundColor: dark ? AppColors.night : Colors.white24,
                       child: Icon(
                         Icons.chevron_right_rounded,
                         color: AppColors.white,
@@ -404,10 +426,15 @@ class _UniBotCard extends StatelessWidget {
 
 /// Staggered columns of module cards, alternating tall and short.
 class _ModuleGrid extends StatelessWidget {
-  const _ModuleGrid({required this.modules, required this.onNavigate});
+  const _ModuleGrid({
+    required this.modules,
+    required this.onNavigate,
+    required this.onMarket,
+  });
 
   final List<_CampusModule> modules;
   final ValueChanged<int> onNavigate;
+  final VoidCallback onMarket;
 
   @override
   Widget build(BuildContext context) {
@@ -428,7 +455,9 @@ class _ModuleGrid extends StatelessWidget {
                         child: _ModuleCard(
                           module: modules[i],
                           tall: (i ~/ columns + column).isEven,
-                          onTap: () => onNavigate(modules[i].destinationIndex),
+                          onTap: modules[i].name == 'UniMarket'
+                              ? onMarket
+                              : () => onNavigate(modules[i].destinationIndex),
                         ),
                       ),
                   ],
@@ -474,7 +503,7 @@ class _ModuleCard extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: dark
-                    ? AppColors.moss
+                    ? module.accent
                     : tall
                     ? colors.surface
                     : module.tint,
@@ -485,7 +514,7 @@ class _ModuleCard extends StatelessWidget {
                 data: IconThemeData(
                   size: 20,
                 color: dark
-                    ? AppColors.lime
+                    ? AppColors.night
                     : tall
                     ? colors.primary
                     : AppColors.night,
@@ -604,4 +633,10 @@ class _CampusModule {
   final IconData icon;
   final Color tint;
   final int destinationIndex;
+
+  Color get accent => switch (name) {
+    'UniStudy' || 'UniConnect' || 'UniFinance' => AppColors.lime,
+    'UniMarket' || 'UniCareer' => AppColors.peach,
+    _ => AppColors.yellow,
+  };
 }

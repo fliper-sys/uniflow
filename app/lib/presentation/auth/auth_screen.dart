@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/language.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
 import 'auth_repository.dart';
 
@@ -158,16 +159,36 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Theme(data: AppTheme.dark, child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 760;
     return Scaffold(
-      body: BrandTrace(
+      body: Container(
+        decoration: BoxDecoration(
+          color: AppColors.night,
+          image: DecorationImage(
+            image: const AssetImage('assets/brand/wallpaper.jpg'),
+            fit: BoxFit.cover,
+            // Dimmed so the form stays easy to read.
+            colorFilter: ColorFilter.mode(
+              Colors.black.withValues(alpha: .25),
+              BlendMode.darken,
+            ),
+          ),
+        ),
         child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
-            child: ConstrainedBox(
+            child: Container(
               constraints: const BoxConstraints(maxWidth: 460),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.night.withValues(alpha: .93),
+                borderRadius: BorderRadius.circular(30),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -192,10 +213,13 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ],
                   ),
-                  SizedBox(height: isWide ? 32 : 20),
-                  // Shorter on sign-up, where the form is long.
-                  TrademarkBanner(height: _isRegistering ? 120 : 210),
-                  const SizedBox(height: 20),
+                  SizedBox(height: isWide ? 24 : 12),
+                  // Plays a few times, then rests. Left out on the long sign-up form.
+                  if (!_isRegistering)
+                    const Center(
+                      child: Motion('welcome', height: 170, times: 3),
+                    ),
+                  const SizedBox(height: 12),
                   Text(
                     _isRegistering ? context.tr('Make UniFlow yours.') : context.tr('Welcome back.'),
                     style: Theme.of(context).textTheme.headlineMedium,

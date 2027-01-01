@@ -11,6 +11,7 @@ import 'package:uniflow/presentation/enrolment/enrolment_repository.dart';
 import 'package:uniflow/presentation/market/market_repository.dart';
 import 'package:uniflow/presentation/market/market_screen.dart';
 import 'package:uniflow/presentation/navigation/uniflow_shell.dart';
+import 'package:uniflow/presentation/onboarding/onboarding_screen.dart';
 import 'package:uniflow/presentation/orders/cart_controller.dart';
 import 'package:uniflow/presentation/orders/cart_screen.dart';
 import 'package:uniflow/presentation/orders/order_repository.dart';
@@ -184,6 +185,9 @@ void main() {
   );
   shot('market', market());
   shot('product', market(), tap: 'Small chops');
+  shot('discover', shell, tap: 'Discover');
+  shot('onboarding_1', OnboardingScreen(onDone: () {}));
+  shot('onboarding_2', OnboardingScreen(onDone: () {}), tap: 'Next');
   shot('orders', OrdersScreen(repository: _Orders()));
   shot('delivery', OrdersScreen(repository: _Orders('on_the_way')));
   shot('welcome', const AuthScreen(backendReady: true));

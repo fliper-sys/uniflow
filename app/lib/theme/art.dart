@@ -156,25 +156,6 @@ class BrandLogo extends StatelessWidget {
   );
 }
 
-/// The UniFlow artwork, cropped to the wordmark.
-class TrademarkBanner extends StatelessWidget {
-  const TrademarkBanner({super.key, this.height = 190});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(28),
-    child: Image.asset(
-      'assets/brand/trademark.jpg',
-      height: height,
-      width: double.infinity,
-      fit: BoxFit.cover,
-      semanticLabel: 'UniFlow',
-    ),
-  );
-}
-
 /// The brand pattern, very faint, behind [child].
 class BrandTrace extends StatelessWidget {
   const BrandTrace({super.key, required this.child, this.opacity = .07});
