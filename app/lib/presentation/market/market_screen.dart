@@ -613,7 +613,7 @@ class ProductScreen extends StatelessWidget {
 
   Future<void> _message() async {
     final text = Uri.encodeComponent(
-      'Hello, I saw "${product.name}" on UniFlow. Is it available?',
+      'Hello, I saw "${product.name}" on uni+flow. Is it available?',
     );
     await launchUrl(
       Uri.parse('https://wa.me/${product.vendor.whatsapp}?text=$text'),

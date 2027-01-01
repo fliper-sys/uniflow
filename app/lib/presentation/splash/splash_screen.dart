@@ -83,15 +83,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     child: Column(
                       children: [
-                        const Text(
-                          'uniflow',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 40,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1.6,
-                          ),
-                        ),
+                        const Wordmark(size: 40, color: Colors.white),
                         const SizedBox(height: 6),
                         Text(
                           context.tr('Your campus. Your world.'),

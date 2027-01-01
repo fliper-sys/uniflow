@@ -22,7 +22,7 @@ void main() {
     );
 
     expect(find.text('Account service unavailable'), findsOneWidget);
-    expect(find.text('Continue to UniFlow'), findsOneWidget);
+    expect(find.text('Continue to uni+flow'), findsOneWidget);
   });
 
   testWidgets('configuration is required before authentication actions', (
@@ -42,7 +42,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const UniFlowApp());
-    final create = find.text('New to UniFlow? Create an account');
+    final create = find.text('New to uni+flow? Create an account');
     await tester.ensureVisible(create);
     await tester.pumpAndSettle();
     await tester.tap(create);

@@ -4,6 +4,9 @@ import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
 import '../../theme/svg_icon.dart';
+import '../tools/focus_screen.dart';
+import '../tools/gpa_screen.dart';
+import '../tools/planner_screen.dart';
 import '../../theme/theme_controller.dart';
 import '../../theme/widgets.dart';
 
@@ -165,6 +168,8 @@ class HomeDashboard extends StatelessWidget {
           onMarket: _market,
         ),
                       const SizedBox(height: 24),
+                      _tools(context),
+                      const SizedBox(height: 24),
                       _nextSteps(context),
                     ],
                   ],
@@ -228,6 +233,42 @@ class HomeDashboard extends StatelessWidget {
           onNavigate: onNavigate,
           onMarket: _market,
         ),
+        const SizedBox(height: 24),
+        _tools(context),
+      ],
+    );
+  }
+
+  Widget _tools(BuildContext context) {
+    void open(Widget screen) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, 'Student tools', 'Plan, calculate and focus'),
+        const SizedBox(height: 10),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, (label, icon, screen)) in const [
+                ('Planner', Icons.checklist_rounded, PlannerScreen()),
+                ('GPA', Icons.school_rounded, GpaScreen()),
+                ('Focus', Icons.timer_rounded, FocusScreen()),
+              ].indexed) ...[
+                if (index > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: ActionTile(
+                    icon: Icon(icon),
+                    label: context.tr(label),
+                    onTap: () => open(screen),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -274,15 +315,7 @@ class _TopBar extends StatelessWidget {
         if (!isWide) ...[
           const BrandLogo(),
           const SizedBox(width: 10),
-          Text(
-            'uniflow',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-            ),
-          ),
+          const Wordmark(),
         ],
         const Spacer(),
         IconButton(
@@ -562,7 +595,7 @@ class _ProfileSetupCard extends StatelessWidget {
           Icon(Icons.school_outlined, size: 24, color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 15),
           Text(
-            context.tr('Tell UniFlow where you study'),
+            context.tr('Tell uni+flow where you study'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 7),
@@ -606,7 +639,7 @@ class _PilotNote extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'UniFlow is an independent student platform. Institutional participation and catalogue details must be confirmed before launch.',
+              'uni+flow is an independent student platform. Institutional participation and catalogue details must be confirmed before launch.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 12,

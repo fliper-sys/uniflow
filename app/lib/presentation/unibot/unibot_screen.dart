@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
+import '../../theme/anim.dart';
 import '../../theme/art.dart';
 
 import 'unibot_repository.dart';
@@ -124,7 +125,7 @@ class _UniBotScreenState extends State<UniBotScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Art('creator', height: 130, float: true),
+                      const Motion(Anim.reading, height: 150, times: 2),
                       const SizedBox(height: 10),
                       Text(context.tr('Pick a service and type below.')),
                       const SizedBox(height: 16),

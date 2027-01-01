@@ -223,7 +223,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   const SizedBox(height: 12),
                   Text(
-                    _isRegistering ? context.tr('Make UniFlow yours.') : context.tr('Welcome back.'),
+                    _isRegistering ? context.tr('Make uni+flow yours.') : context.tr('Welcome back.'),
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 8),
@@ -376,7 +376,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: Text(
                               _isRegistering
                                   ? context.tr('Already have an account? Sign in')
-                                  : context.tr('New to UniFlow? Create an account'),
+                                  : context.tr('New to uni+flow? Create an account'),
                             ),
                           ),
                         ),
@@ -490,15 +490,7 @@ class _AuthWordmark extends StatelessWidget {
       children: [
         const BrandLogo(),
         const SizedBox(width: 10),
-        Text(
-          'uniflow',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-            letterSpacing: -0.8,
-          ),
-        ),
+        const Wordmark(),
       ],
     );
   }

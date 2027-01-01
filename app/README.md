@@ -1,6 +1,6 @@
-# UniFlow Flutter app
+# uni+flow Flutter app
 
-This Flutter application targets Android, iOS and web. It contains the responsive UniFlow shell and student dashboard; Supabase client configuration is passed at build or launch time using `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` Dart defines.
+This Flutter application targets Android, iOS and web. It contains the responsive uni+flow shell and student dashboard; Supabase client configuration is passed at build or launch time using `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` Dart defines.
 
 From the `uniflow` directory, run:
 
@@ -21,4 +21,4 @@ Use the same option with `flutter build` or when running on Android/iOS, with a 
 
 Apply all root `supabase/migrations` before testing registration. Signup writes a profile and account-registration consent using the auth trigger in migration `202612280003_auth_and_device_tokens.sql`; email confirmation and password-reset redirect URLs must be set in Supabase Auth.
 
-Firebase is optional and used only for Android/iOS push. Add a UniFlow Firebase app, install its native config files, then run `flutterfire configure`. Only then launch with `--dart-define=FIREBASE_MESSAGING_ENABLED=true`. Web push still needs web Firebase options and a VAPID key.
+Firebase is optional and used only for Android/iOS push. Add a uni+flow Firebase app, install its native config files, then run `flutterfire configure`. Only then launch with `--dart-define=FIREBASE_MESSAGING_ENABLED=true`. Web push still needs web Firebase options and a VAPID key.

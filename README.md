@@ -1,8 +1,8 @@
-# UniFlow
+# uni+flow
 
 **Your Campus. Your World.**
 
-UniFlow is an independent, multi-institution student platform. The first planned pilot is Federal College of Animal Health and Production Technology, Vom (FCAHPT Vom). UniFlow is not an official institutional portal and must not imply institutional endorsement without an agreement.
+uni+flow is an independent, multi-institution student platform. The first planned pilot is Federal College of Animal Health and Production Technology, Vom (FCAHPT Vom). uni+flow is not an official institutional portal and must not imply institutional endorsement without an agreement.
 
 ## Active client
 
@@ -28,7 +28,7 @@ Email confirmation and password recovery return to `/oauth/consent`; the app han
 
 Run Android/iOS using a configured emulator or device with the same `--dart-define-from-file` option and an appropriate `SUPABASE_AUTH_REDIRECT_URL`. The URL and publishable key are client configuration, not secrets; never put a service-role/secret key, OpenAI key, or payment-provider secret in this file or pass it through Dart defines. Protect data with Supabase Row Level Security and policies.
 
-For Android/iOS push, create a separate Firebase project/app for UniFlow, add its native Firebase configuration, then run `flutterfire configure`. Do not enable `FIREBASE_MESSAGING_ENABLED=true` until those files are installed. Web push additionally needs Firebase web options and a VAPID key; it remains disabled in this scaffold. Firebase is not used for sign-in.
+For Android/iOS push, create a separate Firebase project/app for uni+flow, add its native Firebase configuration, then run `flutterfire configure`. Do not enable `FIREBASE_MESSAGING_ENABLED=true` until those files are installed. Web push additionally needs Firebase web options and a VAPID key; it remains disabled in this scaffold. Firebase is not used for sign-in.
 
 ## Database setup
 
@@ -36,7 +36,7 @@ Apply SQL files in `supabase/migrations` to a new Supabase project using the Sup
 
 ## Current scope
 
-The Flutter app includes email/password sign-in, account creation with email confirmation, password-reset email requests, an auth gate, an auth-user-to-profile database trigger, and private device-token storage policies. Firebase is not an authentication provider: it is an optional push transport, disabled until a UniFlow-specific Firebase app is configured. The institution/programme selection, catalogue CRUD, student verification review, module workflows, UniBot server-side integration, and administration remain to be built. Apply migration `202612280003_auth_and_device_tokens.sql` along with the earlier migrations. See `docs/architecture/decisions.md` for product guardrails.
+The Flutter app includes email/password sign-in, account creation with email confirmation, password-reset email requests, an auth gate, an auth-user-to-profile database trigger, and private device-token storage policies. Firebase is not an authentication provider: it is an optional push transport, disabled until a uni+flow-specific Firebase app is configured. The institution/programme selection, catalogue CRUD, student verification review, module workflows, UniBot server-side integration, and administration remain to be built. Apply migration `202612280003_auth_and_device_tokens.sql` along with the earlier migrations. See `docs/architecture/decisions.md` for product guardrails.
 
 ## Membership payments (Paystack)
 

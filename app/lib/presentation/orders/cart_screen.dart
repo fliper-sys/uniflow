@@ -30,7 +30,10 @@ class _CartScreenState extends State<CartScreen> {
   void _openOrders() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => OrdersScreen(repository: widget.cart.repository),
+        builder: (_) => OrdersScreen(
+          repository: widget.cart.repository,
+          cart: widget.cart,
+        ),
       ),
     );
   }

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../tools/focus_screen.dart';
+import '../tools/gpa_screen.dart';
+import '../tools/planner_screen.dart';
 
 /// Study tools and shortcuts. Always dark, like the design it follows.
 class DiscoverScreen extends StatelessWidget {
@@ -21,7 +24,13 @@ class DiscoverScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void open(Widget screen) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
     final tools = <(String, IconData, _Blob, VoidCallback)>[
+      ('Planner', Icons.checklist_rounded, _Blob.diamond, () => open(const PlannerScreen())),
+      ('GPA', Icons.school_rounded, _Blob.circle, () => open(const GpaScreen())),
+      ('Focus', Icons.timer_rounded, _Blob.wavy, () => open(const FocusScreen())),
       ('Ask UniBot', Icons.auto_awesome_rounded, _Blob.wavy, () => onAskBot('ask', '')),
       ('Explain a topic', Icons.lightbulb_rounded, _Blob.diamond, () => onAskBot('explain', '')),
       ('Study plan', Icons.event_note_rounded, _Blob.circle, () => onAskBot('plan', '')),
