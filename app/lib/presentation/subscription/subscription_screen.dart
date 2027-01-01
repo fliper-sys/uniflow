@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
-import '../../theme/app_theme.dart';
 import 'subscription_repository.dart';
 
 /// Plan picker, used both as a paywall and from the profile.

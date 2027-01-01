@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
-import '../../theme/app_theme.dart';
 import 'enrolment_repository.dart';
 
 class EnrolmentScreen extends StatefulWidget {
