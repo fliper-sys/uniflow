@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/language.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
 import 'auth_repository.dart';
 
@@ -365,6 +364,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -391,7 +391,6 @@ class _AuthScreenState extends State<AuthScreen> {
         prefixIcon: Icon(icon, size: 20),
         suffixIcon: suffix,
       ),
-    ),
     );
   }
 }
