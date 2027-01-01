@@ -91,7 +91,7 @@ class HomeDashboard extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   horizontalPadding,
-                  22,
+                  14,
                   horizontalPadding,
                   42,
                 ),
@@ -99,22 +99,26 @@ class HomeDashboard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _TopBar(onNavigate: onNavigate, isWide: isWide),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 16),
                     Text(
                       '${context.tr(greetingFor(DateTime.now()))} 👋',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       context.tr('Your campus life,'),
-                      style: Theme.of(context).textTheme.headlineLarge,
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(fontSize: isWide ? 42 : 34),
                     ),
                     Text(
                       context.tr('in one flow.'),
                       style: Theme.of(context).textTheme.headlineLarge
-                          ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                          ?.copyWith(
+                            fontSize: isWide ? 42 : 34,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 540),
                       child: Text(
@@ -122,12 +126,12 @@ class HomeDashboard extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 14),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 460),
                       child: _shortcuts(context),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 14),
                     if (isWide)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,13 +143,13 @@ class HomeDashboard extends StatelessWidget {
                       )
                     else ...[
                       _UniBotCard(onTap: () => onNavigate(2)),
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 18),
                       _sectionTitle(
                         context,
                         'Find your space',
                         'Explore all eight parts of campus life',
                       ),
-                      const SizedBox(height: 15),
+                      const SizedBox(height: 10),
                       _ModuleGrid(modules: _modules, onNavigate: onNavigate),
                       const SizedBox(height: 24),
                       _nextSteps(context),
@@ -304,23 +308,30 @@ class _UniBotCard extends StatelessWidget {
       child: Stack(
         children: [
           Padding(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Align(
-                  alignment: Alignment.centerRight,
-                  child: Art('unibot', height: 110, float: true),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 72,
+                      color: AppColors.lime.withValues(alpha: .28),
+                    ),
+                    const Art('unibot', height: 76, float: true),
+                  ],
                 ),
                 const Text(
                   'UniBot',
                   style: TextStyle(
                     color: AppColors.white,
-                    fontSize: 24,
+                    fontSize: 21,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 2),
                 Text(
                   context.tr('A study question, a plan, or something you want to find?'),
                   style: TextStyle(
@@ -329,7 +340,7 @@ class _UniBotCard extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Flexible(

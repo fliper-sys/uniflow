@@ -98,11 +98,11 @@ class ActionTile extends StatelessWidget {
     return SoftCard(
       onTap: onTap,
       color: selected ? colors.primary : colors.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
       child: Column(
         children: [
           Icon(icon, color: foreground),
-          const SizedBox(height: 8),
+          const SizedBox(height: 5),
           Text(
             label,
             textAlign: TextAlign.center,
