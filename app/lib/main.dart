@@ -28,7 +28,7 @@ Future<void> main() async {
       AppConfig.supabaseInitialized = true;
     } catch (error) {
       debugPrint(
-        'Supabase is not ready; UniFlow will open in offline mode: $error',
+        'Supabase is not ready; uni+flow will open in offline mode: $error',
       );
     }
   }
@@ -47,7 +47,7 @@ class UniFlowApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeController.mode,
       builder: (context, mode, _) => MaterialApp(
-        title: 'UniFlow',
+        title: 'uni+flow',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,

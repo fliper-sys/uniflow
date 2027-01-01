@@ -12,9 +12,12 @@ class CartItem {
 
 /// Kept while the app is open. Each vendor in the cart is ordered separately.
 class CartController extends ChangeNotifier {
-  CartController(this.repository);
+  CartController(this.repository, {this.catalog});
 
   final OrderRepository repository;
+
+  /// Where "order again" looks up what is still on sale.
+  final MarketRepository? catalog;
   final _items = <String, CartItem>{};
 
   List<CartItem> get items => _items.values.toList();

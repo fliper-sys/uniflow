@@ -70,7 +70,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
   final _chat = <ChatMessage>[];
   late final CartController? _cart = widget.orders == null
       ? null
-      : CartController(widget.orders!);
+      : CartController(widget.orders!, catalog: widget.market);
 
   void _push(Widget screen) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -189,6 +189,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
         catalogue: widget.catalogue,
         shops: widget.shops,
         orders: widget.orders,
+        cart: _cart,
         onMembership: subscriptions == null || access == null
             ? null
             : () => Navigator.of(context).push(
@@ -307,6 +308,7 @@ class _ProfileView extends StatefulWidget {
     required this.onMembership,
     required this.shops,
     required this.orders,
+    required this.cart,
   });
 
   final String? email;
@@ -318,6 +320,7 @@ class _ProfileView extends StatefulWidget {
   final VoidCallback? onMembership;
   final ShopRepository? shops;
   final OrderRepository? orders;
+  final CartController? cart;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -482,7 +485,7 @@ class _ProfileViewState extends State<_ProfileView> {
                   label: context.tr('My orders'),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => OrdersScreen(repository: orders),
+                      builder: (_) => OrdersScreen(repository: orders, cart: widget.cart),
                     ),
                   ),
                 ),
@@ -736,15 +739,7 @@ class _Wordmark extends StatelessWidget {
       children: [
         const BrandLogo(),
         const SizedBox(width: 10),
-        Text(
-          'uniflow',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.8,
-          ),
-        ),
+        const Wordmark(),
       ],
     );
   }

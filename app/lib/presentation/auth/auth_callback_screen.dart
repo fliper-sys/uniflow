@@ -78,11 +78,11 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
         ? 'You’re all set'
         : 'This link could not be completed';
     final message = !configured
-        ? 'UniFlow could not connect to Supabase. Return to the app and try again later.'
+        ? 'uni+flow could not connect to Supabase. Return to the app and try again later.'
         : showPasswordForm
-        ? 'Choose a new password for your UniFlow account.'
+        ? 'Choose a new password for your uni+flow account.'
         : _isComplete
-        ? 'Your password has been updated. Continue to UniFlow.'
+        ? 'Your password has been updated. Continue to uni+flow.'
         : session != null
         ? 'Your sign-in or email confirmation is complete.'
         : callbackError ??
@@ -177,7 +177,7 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
                         const SizedBox(height: 24),
                         FilledButton(
                           onPressed: _continueToApp,
-                          child: const Text('Continue to UniFlow'),
+                          child: const Text('Continue to uni+flow'),
                         ),
                       ],
                     ],

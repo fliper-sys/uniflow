@@ -121,7 +121,7 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
   }
 }
 
-/// The UniFlow leaves assembling, over and over, while something loads.
+/// The uni+flow leaves assembling, over and over, while something loads.
 class LogoLoader extends StatelessWidget {
   const LogoLoader({super.key, this.size = 110});
 
@@ -213,7 +213,38 @@ String greetingFor(DateTime now) => switch (now.hour) {
   _ => 'Good evening',
 };
 
-/// The UniFlow app mark.
+/// The name, with a green plus.
+class Wordmark extends StatelessWidget {
+  const Wordmark({super.key, this.size = 21, this.color});
+
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = color ?? Theme.of(context).colorScheme.onSurface;
+    return Text.rich(
+      TextSpan(
+        children: [
+          const TextSpan(text: 'uni'),
+          TextSpan(
+            text: '+',
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
+          ),
+          const TextSpan(text: 'flow'),
+        ],
+      ),
+      style: TextStyle(
+        color: ink,
+        fontSize: size,
+        fontWeight: FontWeight.w800,
+        letterSpacing: size * -.04,
+      ),
+    );
+  }
+}
+
+/// The uni+flow app mark.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.size = 36});
 
@@ -224,7 +255,7 @@ class BrandLogo extends StatelessWidget {
     'assets/brand/logo.png',
     width: size,
     height: size,
-    semanticLabel: 'UniFlow',
+    semanticLabel: 'uni+flow',
   );
 }
 

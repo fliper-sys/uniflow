@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
+import '../../theme/anim.dart';
+import '../../theme/art.dart';
 
 const _networks = ['MTN', 'Airtel', 'Glo', '9mobile'];
 const _amounts = [100, 200, 500, 1000, 2000];
@@ -61,6 +63,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        const Center(child: Motion(Anim.logoPop, height: 120, times: 2)),
         Wrap(
           spacing: 8,
           runSpacing: 8,

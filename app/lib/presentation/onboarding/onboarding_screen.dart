@@ -99,7 +99,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         const BrandLogo(size: 30),
                         const SizedBox(width: 8),
                         const Text(
-                          'UniFlow',
+                          'uni+flow',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 16,

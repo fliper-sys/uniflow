@@ -81,6 +81,9 @@ flutter:
     - lib/assets/Shopping bag.json
     - lib/assets/Tourists on the road.json
     - lib/assets/success.json
+    - lib/assets/Businessman flies up with rocket.svg
+    - lib/assets/Employee content.svg
+    - lib/assets/Tourists on the road.svg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

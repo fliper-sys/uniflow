@@ -293,6 +293,43 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                 orderCode(order.id).split('').join(' '),
                 style: const TextStyle(color: _muted, fontSize: 12),
               ),
+              const SizedBox(height: 14),
+              const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BrandLogo(size: 14),
+                  SizedBox(width: 5),
+                  Text.rich(
+                    TextSpan(
+                      text: 'powered by ',
+                      children: [
+                        TextSpan(
+                          text: 'uni',
+                          style: TextStyle(
+                            color: _ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        TextSpan(
+                          text: '+',
+                          style: TextStyle(
+                            color: Color(0xFF1B8A4B),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        TextSpan(
+                          text: 'flow',
+                          style: TextStyle(
+                            color: _ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: TextStyle(color: _muted, fontSize: 11),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
