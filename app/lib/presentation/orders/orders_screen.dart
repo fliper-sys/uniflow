@@ -15,6 +15,7 @@ import '../../theme/anim.dart';
 import '../../theme/status_sheet.dart';
 import '../../theme/svg_icon.dart';
 import 'receipt_screen.dart';
+import 'report_sheet.dart';
 
 String _when(DateTime date) {
   final minute = date.minute.toString().padLeft(2, '0');
@@ -49,6 +50,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
   bool _searching = false;
   String _query = '';
 
+  Set<String> _reported = const {};
+
   /// Orders the user has opened or closed, over the default.
   final _open = <String, bool>{};
 
@@ -62,6 +65,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     try {
       final orders = await widget.repository.orders(shopId: widget.shopId);
       if (mounted) setState(() => _orders = orders);
+      await _loadReported();
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -70,6 +74,32 @@ class _OrdersScreenState extends State<OrdersScreen> {
         });
       }
     }
+  }
+
+  Future<void> _loadReported() async {
+    try {
+      final reported = await widget.repository.reportedOrders();
+      if (mounted) setState(() => _reported = reported);
+    } catch (_) {
+      // Reporting still works; the button just stays available.
+    }
+  }
+
+  Future<void> _report(Order order) async {
+    final report = await showReportSheet(context, aboutVendor: !_selling);
+    if (report == null || !mounted) return;
+    await runWithStatus(
+      context,
+      working: 'Sending your report',
+      busy: 'Sending…',
+      task: () async {
+        await widget.repository.report(order.id, report.$1, report.$2);
+        if (mounted) setState(() => _reported = {..._reported, order.id});
+      },
+      successTitle: 'Report sent',
+      successMessage: 'An admin will look into it.',
+      failure: 'That did not work. Please try again.',
+    );
   }
 
   /// [action] is a new order status, or a payment step.
@@ -403,6 +433,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
           actions: _actions(order),
           onAction: (action) => _set(order, action),
           onReceipt: () => _receipt(order),
+          reported: _reported.contains(order.id),
+          onReport: () => _report(order),
           onReorder:
               !_selling && cart?.catalog != null && !_isActive(order)
               ? () => _reorder(order)
@@ -505,6 +537,8 @@ class _OrderCard extends StatelessWidget {
     required this.onAction,
     required this.onReceipt,
     required this.onReorder,
+    required this.reported,
+    required this.onReport,
   });
 
   final Order order;
@@ -516,6 +550,8 @@ class _OrderCard extends StatelessWidget {
   final ValueChanged<String> onAction;
   final VoidCallback onReceipt;
   final VoidCallback? onReorder;
+  final bool reported;
+  final VoidCallback onReport;
 
   static const _stages = ['placed', 'accepted', 'on_the_way', 'delivered'];
 
@@ -739,6 +775,22 @@ class _OrderCard extends StatelessWidget {
         ),
       const SizedBox(height: 12),
       OrderTimeline(order: order),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: reported || busy ? null : onReport,
+          icon: const Icon(Icons.flag_outlined, size: 18),
+          label: Text(
+            context.tr(
+              reported
+                  ? 'Reported'
+                  : selling
+                  ? 'Report buyer'
+                  : 'Report vendor',
+            ),
+          ),
+        ),
+      ),
     ];
   }
 }

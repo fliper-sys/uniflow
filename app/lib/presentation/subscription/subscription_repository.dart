@@ -11,7 +11,7 @@ class Access {
 abstract interface class SubscriptionRepository {
   Future<Access> access();
 
-  /// Returns the payment page for a 6 or 12 month plan.
+  /// Returns the payment page for a 1, 6 or 12 month plan.
   Future<Uri> checkout(int months);
 }
 

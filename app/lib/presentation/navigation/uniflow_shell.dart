@@ -23,6 +23,7 @@ import '../orders/orders_screen.dart';
 import '../papers/papers_repository.dart';
 import '../papers/papers_screen.dart';
 import '../shop/shop_repository.dart';
+import '../shop/reports_screen.dart';
 import '../shop/shop_screen.dart';
 import '../subscription/subscription_repository.dart';
 import '../subscription/subscription_screen.dart';
@@ -567,6 +568,20 @@ class _ProfileViewState extends State<_ProfileView> {
                             MaterialPageRoute<void>(
                               builder: (_) =>
                                   ShopApplicationsScreen(repository: shops),
+                            ),
+                          ),
+                        ),
+                ),
+                FutureBuilder<bool>(
+                  future: _isShopAdmin,
+                  builder: (context, snapshot) => snapshot.data != true
+                      ? const SizedBox.shrink()
+                      : MenuTile(
+                          icon: const Icon(Icons.flag_outlined),
+                          label: 'Reports',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ReportsScreen(repository: shops),
                             ),
                           ),
                         ),

@@ -54,6 +54,12 @@ class _FakeRepository implements OrderRepository {
 
   @override
   Future<void> setStatus(String orderId, String status) async {}
+
+  @override
+  Future<void> report(String orderId, String reason, String details) async {}
+
+  @override
+  Future<Set<String>> reportedOrders() async => const {};
 }
 
 void main() {

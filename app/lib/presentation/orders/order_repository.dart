@@ -96,6 +96,12 @@ abstract interface class OrderRepository {
   /// The student's purchases, or one shop's sales when [shopId] is given.
   Future<List<Order>> orders({String? shopId});
   Future<void> setStatus(String orderId, String status);
+
+  /// Reports the other side of an order to the institution's admins.
+  Future<void> report(String orderId, String reason, String details);
+
+  /// Orders this user has already reported.
+  Future<Set<String>> reportedOrders();
 }
 
 class SupabaseOrderRepository implements OrderRepository {
@@ -251,5 +257,22 @@ class SupabaseOrderRepository implements OrderRepository {
       'set_order_status',
       params: {'target': orderId, 'new_status': status},
     );
+  }
+
+  @override
+  Future<void> report(String orderId, String reason, String details) async {
+    await _client.rpc<void>(
+      'report_order',
+      params: {'target': orderId, 'reason': reason, 'details': details},
+    );
+  }
+
+  @override
+  Future<Set<String>> reportedOrders() async {
+    final rows = await _client
+        .from('reports')
+        .select('order_id')
+        .eq('reporter_id', _userId);
+    return {for (final row in rows) row['order_id'] as String};
   }
 }

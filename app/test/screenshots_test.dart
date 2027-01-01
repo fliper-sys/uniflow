@@ -33,6 +33,7 @@ import 'package:uniflow/presentation/orders/payment_screen.dart';
 import 'package:uniflow/presentation/orders/zones_screen.dart';
 import 'package:uniflow/presentation/papers/papers_repository.dart';
 import 'package:uniflow/presentation/papers/papers_screen.dart';
+import 'package:uniflow/presentation/shop/reports_screen.dart';
 import 'package:uniflow/presentation/shop/shop_screen.dart';
 import 'package:uniflow/presentation/subscription/subscription_repository.dart';
 import 'package:uniflow/presentation/subscription/subscription_screen.dart';
@@ -214,7 +215,35 @@ class _Shop extends _Shops {
 
   @override
   Future<List<Shop>> pendingShops() async => const [
-    Shop(id: 'v3', name: 'Demo Tailor', status: 'pending', bio: 'Sewing'),
+    Shop(
+      id: 'v3',
+      name: 'Demo Tailor',
+      status: 'pending',
+      bio: 'Sewing',
+      applicant: Applicant(
+        fullName: 'Demo Student',
+        studentNumber: 'DEMO/001',
+        department: 'Demo department',
+        level: 'ND1',
+      ),
+    ),
+    Shop(id: 'v4', name: 'Demo Prints', status: 'pending'),
+  ];
+
+  @override
+  Future<List<Report>> openReports() async => [
+    Report(
+      id: 'r1',
+      orderId: 'a1b2c3d4',
+      aboutVendor: true,
+      reason: 'Did not deliver',
+      details: 'Paid, but nothing arrived.',
+      createdAt: DateTime(2027, 1, 1, 12),
+      vendorName: 'Demo Kitchen',
+      buyerName: 'Demo Student',
+      buyerPhone: '080',
+      reporterName: 'Demo Student',
+    ),
   ];
 }
 
@@ -528,6 +557,9 @@ void main() {
   shot('shop_pending', MyShopScreen(repository: _Shop('pending')));
   shot('shop_open', MyShopScreen(repository: _Shop('approved')));
   shot('shop_applications', ShopApplicationsScreen(repository: _Shop(null)));
+  shot('reports', ReportsScreen(repository: _Shop(null)));
+  shot('report_vendor', OrdersScreen(repository: _Orders()),
+      tap: 'Report vendor');
   shot('zones', ZonesScreen(repository: _ManyOrders(), shopId: 'v1'));
   shot('payment_settings',
       PaymentScreen(repository: _ManyOrders(), shopId: 'v1'));

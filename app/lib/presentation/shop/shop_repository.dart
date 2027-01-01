@@ -5,6 +5,52 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../enrolment/enrolment_repository.dart';
 import '../profile/avatar_storage.dart';
 
+/// The school details a student gives before they can sell.
+class Applicant {
+  const Applicant({
+    required this.fullName,
+    required this.studentNumber,
+    required this.department,
+    required this.level,
+    this.idCardUrl,
+  });
+
+  final String fullName;
+  final String studentNumber;
+  final String department;
+  final String level;
+
+  /// A short-lived link; ID cards are private.
+  final String? idCardUrl;
+}
+
+/// A complaint about one side of an order, for admins to look into.
+class Report {
+  const Report({
+    required this.id,
+    required this.orderId,
+    required this.aboutVendor,
+    required this.reason,
+    required this.createdAt,
+    required this.vendorName,
+    this.details,
+    this.buyerName,
+    this.buyerPhone,
+    this.reporterName,
+  });
+
+  final String id;
+  final String orderId;
+  final bool aboutVendor;
+  final String reason;
+  final DateTime createdAt;
+  final String vendorName;
+  final String? details;
+  final String? buyerName;
+  final String? buyerPhone;
+  final String? reporterName;
+}
+
 class Shop {
   const Shop({
     required this.id,
@@ -16,6 +62,8 @@ class Shop {
     this.paidUntil,
     this.live = false,
     this.photoUrl,
+    this.applicant,
+    this.needsDetails = false,
   });
 
   final String id;
@@ -27,6 +75,10 @@ class Shop {
   final DateTime? paidUntil;
   final bool live;
   final String? photoUrl;
+  final Applicant? applicant;
+
+  /// Still waiting for review, with no student details sent yet.
+  final bool needsDetails;
 }
 
 class ShopProduct {
@@ -63,13 +115,16 @@ class Photo {
 abstract interface class ShopRepository {
   Future<Shop?> myShop();
   Future<List<Option>> institutions();
+  /// Sends or resends an application. [idCard] may be null to keep the one
+  /// already sent.
   Future<void> apply(
-    String institutionId,
+    String? institutionId,
     String name,
     String bio,
     String whatsapp,
+    Applicant details,
+    Photo? idCard,
   );
-  Future<void> updateShop(String name, String bio, String whatsapp);
   Future<void> setShopPhoto(Photo photo);
   Future<List<ShopProduct>> products(String shopId);
   Future<void> saveProduct(String shopId, ShopProduct product, Photo? photo);
@@ -79,6 +134,8 @@ abstract interface class ShopRepository {
   Future<bool> isAdmin();
   Future<List<Shop>> pendingShops();
   Future<void> review(String shopId, {required bool approve});
+  Future<List<Report>> openReports();
+  Future<void> closeReport(String reportId, {required bool dismissed});
 }
 
 class SupabaseShopRepository implements ShopRepository {
@@ -101,7 +158,21 @@ class SupabaseShopRepository implements ShopRepository {
     final billing = await _client.rpc<List<dynamic>>('my_shop_billing');
     final bill = billing.first as Map<String, dynamic>;
     final photo = await _shopPhotoPath();
+    Applicant? applicant;
+    var needsDetails = false;
+    final status = row['status'] as String;
+    if (status == 'pending' || status == 'rejected') {
+      try {
+        final id = row['id'] as String;
+        applicant = (await _applicants([id]))[id];
+        needsDetails = status == 'pending' && applicant == null;
+      } catch (_) {
+        // The database may not hold student details yet.
+      }
+    }
     return Shop(
+      applicant: applicant,
+      needsDetails: needsDetails,
       photoUrl: photo == null ? null : avatarUrl(_client, photo),
       id: row['id'] as String,
       name: row['name'] as String,
@@ -151,26 +222,79 @@ class SupabaseShopRepository implements ShopRepository {
 
   @override
   Future<void> apply(
-    String institutionId,
+    String? institutionId,
     String name,
     String bio,
     String whatsapp,
+    Applicant details,
+    Photo? idCard,
   ) async {
-    await _client.from('vendors').insert({
-      'institution_id': institutionId,
-      'owner_id': _userId,
-      'name': name,
-      'bio': bio.isEmpty ? null : bio,
-      'whatsapp': whatsapp,
-    });
+    final cards = _client.storage.from('student-ids');
+    String? path;
+    String? old;
+    if (idCard != null) {
+      final row = await _client
+          .from('vendor_applicants')
+          .select('id_card_path, vendors!inner(owner_id)')
+          .eq('vendors.owner_id', _userId)
+          .maybeSingle();
+      old = row?['id_card_path'] as String?;
+      path =
+          '$_userId/id-${DateTime.now().microsecondsSinceEpoch}.${idCard.extension}';
+      await cards.uploadBinary(
+        path,
+        idCard.bytes,
+        fileOptions: FileOptions(
+          contentType: idCard.extension == 'jpg'
+              ? 'image/jpeg'
+              : 'image/${idCard.extension}',
+        ),
+      );
+    }
+    await _client.rpc<void>(
+      'apply_for_shop',
+      params: {
+        'institution': institutionId,
+        'shop_name': name,
+        'shop_bio': bio,
+        'shop_whatsapp': whatsapp,
+        'full_name': details.fullName,
+        'student_number': details.studentNumber,
+        'department': details.department,
+        'level': details.level,
+        'id_card': path,
+      },
+    );
+    if (old != null) {
+      try {
+        await cards.remove([old]);
+      } catch (_) {}
+    }
   }
 
-  @override
-  Future<void> updateShop(String name, String bio, String whatsapp) async {
-    await _client.rpc<void>(
-      'update_my_shop',
-      params: {'shop_name': name, 'shop_bio': bio, 'shop_whatsapp': whatsapp},
-    );
+  /// Applicant details by shop, each with a link to view the ID card.
+  Future<Map<String, Applicant>> _applicants(List<String> shopIds) async {
+    final rows = await _client
+        .from('vendor_applicants')
+        .select()
+        .inFilter('vendor_id', shopIds);
+    final result = <String, Applicant>{};
+    for (final row in rows) {
+      String? url;
+      try {
+        url = await _client.storage
+            .from('student-ids')
+            .createSignedUrl(row['id_card_path'] as String, 3600);
+      } catch (_) {}
+      result[row['vendor_id'] as String] = Applicant(
+        fullName: row['full_name'] as String,
+        studentNumber: row['student_number'] as String,
+        department: row['department'] as String,
+        level: row['level'] as String,
+        idCardUrl: url,
+      );
+    }
+    return result;
   }
 
   @override
@@ -273,6 +397,9 @@ class SupabaseShopRepository implements ShopRepository {
         .select('id, name, bio, whatsapp, status')
         .eq('status', 'pending')
         .order('created_at', ascending: true);
+    final applicants = await _applicants([
+      for (final row in rows) row['id'] as String,
+    ]);
     return [
       for (final row in rows)
         Shop(
@@ -281,6 +408,7 @@ class SupabaseShopRepository implements ShopRepository {
           status: row['status'] as String,
           bio: row['bio'] as String?,
           whatsapp: row['whatsapp'] as String?,
+          applicant: applicants[row['id']],
         ),
     ];
   }
@@ -294,5 +422,36 @@ class SupabaseShopRepository implements ShopRepository {
         .eq('status', 'pending')
         .select('id')
         .single();
+  }
+
+  @override
+  Future<List<Report>> openReports() async {
+    final rows = await _client.rpc<List<dynamic>>('pending_reports');
+    return [
+      for (final row in rows.cast<Map<String, dynamic>>())
+        Report(
+          id: row['id'] as String,
+          orderId: row['order_id'] as String,
+          aboutVendor: row['about'] == 'vendor',
+          reason: row['reason'] as String,
+          createdAt: _date(row['created_at'])!,
+          vendorName: row['vendor_name'] as String,
+          details: row['details'] as String?,
+          buyerName: row['buyer_name'] as String?,
+          buyerPhone: row['buyer_phone'] as String?,
+          reporterName: row['reporter_name'] as String?,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> closeReport(String reportId, {required bool dismissed}) async {
+    await _client.rpc<void>(
+      'close_report',
+      params: {
+        'target': reportId,
+        'outcome': dismissed ? 'dismissed' : 'resolved',
+      },
+    );
   }
 }

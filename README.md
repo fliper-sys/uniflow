@@ -40,7 +40,7 @@ The Flutter app includes email/password sign-in, account creation with email con
 
 ## Membership payments (Paystack)
 
-Students get 14 days free, then pay NGN 1,200 for 6 months or NGN 2,400 for 12.
+Students get 14 days free, then pay NGN 260 for one month, NGN 1,200 for 6 months or NGN 2,400 for 12.
 
 ```sh
 supabase secrets set PAYSTACK_SECRET_KEY=your_test_key
@@ -82,3 +82,7 @@ Vendors set delivery areas, transport cost and delivery time under My shop, and 
 All order payments happen outside the app, as cash or a direct transfer. The student taps "I have paid" and the vendor checks and confirms the sale. For pay on delivery this opens once the order is on the way.
 
 Under Payment options, each vendor picks pay on delivery, pay before service, or lets the student choose. Pay before service is a direct transfer to the vendor: the app holds no money and cannot verify it. The student taps "I have paid" and the vendor confirms it in their bank before accepting. A student cannot cancel after paying, so refunds are settled between the two.
+
+## Student details and reports
+
+Apply `202701020010_reports_applicants_monthly.sql`, redeploy `paystack-checkout` and release the app together: the older app cannot send shop applications once the migration is in. Applicants give their name, student ID number, department, level and a photo of their ID card, which only they and their institution's admins can see. Buyers and vendors can report each other from an order; admins read and close reports under Profile, Reports.

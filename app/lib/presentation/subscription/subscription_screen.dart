@@ -29,6 +29,9 @@ class _SubscriptionViewState extends State<SubscriptionView> {
   int _months = 6;
   bool _busy = false;
 
+  /// A single month costs more than a month of a longer plan.
+  static int _price(int months) => months == 1 ? 260 : months * 200;
+
   Future<void> _pay() async {
     setState(() => _busy = true);
     await runWithStatus(
@@ -79,7 +82,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
             const SizedBox(height: 6),
             Text(_status, style: titles.bodyLarge),
             const SizedBox(height: 20),
-            for (final months in const [6, 12])
+            for (final months in const [1, 6, 12])
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Material(
@@ -88,8 +91,17 @@ class _SubscriptionViewState extends State<SubscriptionView> {
                   child: ListTile(
                     onTap: () => setState(() => _months = months),
                     leading: const SvgIcon('badge_dollar', size: 28),
-                    title: Text('$months ${context.tr('months')} · ₦${months * 200}'),
-                    subtitle: Text(context.tr('₦200 a month, paid once')),
+                    title: Text(
+                      '$months ${context.tr(months == 1 ? 'month' : 'months')}'
+                      ' · ₦${_price(months)}',
+                    ),
+                    subtitle: Text(
+                      context.tr(
+                        months == 1
+                            ? 'One month, paid once'
+                            : '₦200 a month, paid once',
+                      ),
+                    ),
                     trailing: Icon(
                       _months == months
                           ? Icons.check_circle_rounded
@@ -101,7 +113,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
               ),
             FilledButton(
               onPressed: _busy ? null : _pay,
-              child: Text('${context.tr('Pay')} ₦${_months * 200}'),
+              child: Text('${context.tr('Pay')} ₦${_price(_months)}'),
             ),
             TextButton(
               onPressed: widget.onRefresh,

@@ -8,10 +8,10 @@ const maxPhotoBytes = 3 * 1024 * 1024;
 
 /// A photo from the gallery, or null if none was chosen. Throws a
 /// [FormatException] when it is too big to upload.
-Future<Photo?> pickPhoto() async {
+Future<Photo?> pickPhoto({double maxWidth = 800}) async {
   final file = await ImagePicker().pickImage(
     source: ImageSource.gallery,
-    maxWidth: 800,
+    maxWidth: maxWidth,
     imageQuality: 82,
   );
   if (file == null) return null;
