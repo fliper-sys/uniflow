@@ -5,6 +5,9 @@ import '../../l10n/language.dart';
 import '../unibot/unibot_repository.dart';
 import '../unibot/unibot_screen.dart';
 import 'papers_repository.dart';
+import '../../theme/art.dart';
+import '../../theme/anim.dart';
+import '../../theme/svg_icon.dart';
 
 class PapersScreen extends StatefulWidget {
   const PapersScreen({super.key, required this.repository, this.unibot});
@@ -59,18 +62,15 @@ class _PapersScreenState extends State<PapersScreen> {
         future: _papers,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(
-              child: FilledButton(
-                onPressed: () => setState(() {
-                  _papers = widget.repository.papers();
-                }),
-                child: Text(context.tr('Try again')),
-              ),
+            return ErrorState(
+              onRetry: () => setState(() {
+                _papers = widget.repository.papers();
+              }),
             );
           }
           final all = snapshot.data;
           if (all == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const LogoLoader();
           }
           final query = _query.toLowerCase();
           final shown = [
@@ -100,11 +100,15 @@ class _PapersScreenState extends State<PapersScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              if (shown.isEmpty) Text(context.tr('No papers found.')),
+              if (shown.isEmpty)
+                EmptyState(
+                  context.tr('No papers found.'),
+                  animation: Anim.reading,
+                ),
               for (final paper in shown)
                 Card(
                   child: ExpansionTile(
-                    leading: const Icon(Icons.description_outlined),
+                    leading: const SvgIcon('memo_pad'),
                     title: Text('${paper.courseCode} · ${paper.year}'),
                     subtitle: Text(
                       [paper.courseTitle, ?paper.levelLabel].join(' · '),
@@ -115,11 +119,12 @@ class _PapersScreenState extends State<PapersScreen> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          OutlinedButton(
+                          OutlinedButton.icon(
                             onPressed: paper.filePath == null
                                 ? null
                                 : () => _view(paper.filePath!),
-                            child: Text(context.tr('View paper')),
+                            icon: const SvgIcon('save_down_2', size: 18),
+                            label: Text(context.tr('View paper')),
                           ),
                           FilledButton(
                             onPressed: unibot == null || !paper.hasText

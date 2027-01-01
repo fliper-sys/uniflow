@@ -57,14 +57,9 @@ class _MarketScreenState extends State<MarketScreen> {
   Widget _body(BuildContext context) {
     final all = _market.products;
     if (_market.failed) {
-      return Center(
-        child: FilledButton(
-          onPressed: _market.load,
-          child: Text(context.tr('Try again')),
-        ),
-      );
+      return ErrorState(onRetry: _market.load);
     }
-    if (all == null) return const Center(child: CircularProgressIndicator());
+    if (all == null) return const LogoLoader();
 
     final vendors = {
       for (final product in all) product.vendor.id: product.vendor,
@@ -95,7 +90,7 @@ class _MarketScreenState extends State<MarketScreen> {
             IconButton(
               tooltip: context.tr('Favorites'),
               onPressed: () => _open(context, FavoritesScreen(market: _market)),
-              icon: const Icon(Icons.favorite_border_rounded),
+              icon: const SvgIcon('star_2'),
             ),
           ],
         ),
@@ -568,10 +563,9 @@ class FavoriteButton extends StatelessWidget {
             duration: const Duration(milliseconds: 250),
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: animation, child: child),
-            child: Icon(
-              favorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
+            child: SvgIcon(
+              favorite ? 'star' : 'star_2',
+              size: 20,
               key: ValueKey(favorite),
               color: favorite ? AppColors.peach : Colors.white,
             ),

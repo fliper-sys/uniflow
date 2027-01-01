@@ -5,6 +5,7 @@ import '../../theme/art.dart';
 import 'cart_controller.dart';
 import 'order_repository.dart';
 import 'orders_screen.dart';
+import '../../theme/status_sheet.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key, required this.cart});
@@ -32,28 +33,6 @@ class _CartScreenState extends State<CartScreen> {
         builder: (_) => OrdersScreen(repository: widget.cart.repository),
       ),
     );
-    // Celebrate on top of the orders list.
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Motion('success', height: 150),
-            Text(
-              context.tr('Order placed'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.tr('Track my order')),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -73,7 +52,17 @@ class _CartScreenState extends State<CartScreen> {
         builder: (context, _) {
           final groups = widget.cart.byVendor;
           if (groups.isEmpty) {
-            return Center(child: EmptyState(context.tr('Your cart is empty.')));
+            return Center(
+              child: SingleChildScrollView(
+                child: EmptyState(
+                  context.tr('Your cart is empty.'),
+                  action: OutlinedButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    child: Text(context.tr('Continue shopping')),
+                  ),
+                ),
+              ),
+            );
           }
           return Center(
             child: ConstrainedBox(
@@ -166,28 +155,37 @@ class _VendorOrderState extends State<_VendorOrder> {
       _busy = true;
       _error = null;
     });
-    try {
-      await widget.cart.repository.place(
-        zoneId: _zone!.id,
-        quantities: {
-          for (final item in widget.items) item.product.id: item.quantity,
-        },
-        address: address,
-        phone: phone,
-        payBefore: _mode == 'before' || (_mode == 'both' && _payBefore),
-      );
-      if (!mounted) return;
-      final onPlaced = widget.onPlaced;
-      widget.cart.removeVendor(widget.vendorId);
-      onPlaced();
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = 'We could not place the order. Check your cart and try again.';
-        });
-      }
-    }
+    // This card goes away once its items leave the cart.
+    final cart = widget.cart;
+    final vendorId = widget.vendorId;
+    final onPlaced = widget.onPlaced;
+    final zoneId = _zone!.id;
+    final quantities = {
+      for (final item in widget.items) item.product.id: item.quantity,
+    };
+    final payBefore = _mode == 'before' || (_mode == 'both' && _payBefore);
+    final outcome = await runWithStatus(
+      context,
+      working: 'Sending your order',
+      busy: 'Placing…',
+      task: () async {
+        await cart.repository.place(
+          zoneId: zoneId,
+          quantities: quantities,
+          address: address,
+          phone: phone,
+          payBefore: payBefore,
+        );
+        cart.removeVendor(vendorId);
+      },
+      successTitle: 'Order sent!',
+      successMessage: 'The vendor can see it now. You pay them directly.',
+      actionLabel: 'Track my order',
+      failure:
+          'We could not send the order. Check your connection and My orders before trying again.',
+    );
+    if (outcome == StatusOutcome.action) onPlaced();
+    if (mounted) setState(() => _busy = false);
   }
 
   @override

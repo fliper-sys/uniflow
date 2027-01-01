@@ -187,7 +187,7 @@ class HomeDashboard extends StatelessWidget {
       ),
       if (onPapers case final open?)
         ActionTile(
-          icon: const Icon(Icons.description_outlined),
+          icon: const SvgIcon('memo_pad'),
           label: context.tr('Past questions'),
           onTap: open,
         ),

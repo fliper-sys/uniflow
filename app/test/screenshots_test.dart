@@ -1,5 +1,6 @@
 // Renders the main screens to PNGs for design review. Skipped in normal runs:
 // SCREENSHOTS=1 flutter test --update-goldens test/screenshots_test.dart
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,8 +17,11 @@ import 'package:uniflow/presentation/orders/cart_controller.dart';
 import 'package:uniflow/presentation/orders/cart_screen.dart';
 import 'package:uniflow/presentation/orders/order_repository.dart';
 import 'package:uniflow/presentation/orders/orders_screen.dart';
+import 'package:uniflow/presentation/orders/receipt_screen.dart';
+import 'package:uniflow/presentation/splash/splash_screen.dart';
 import 'package:uniflow/presentation/shop/shop_repository.dart';
 import 'package:uniflow/theme/app_theme.dart';
+import 'package:uniflow/theme/status_sheet.dart';
 
 class _Market implements MarketRepository {
   static const _food = Vendor(id: 'v1', name: 'Demo Kitchen', whatsapp: '1');
@@ -121,7 +125,14 @@ Future<void> _loadFonts() async {
 void main() {
   final skip = Platform.environment['SCREENSHOTS'] != '1';
 
-  void shot(String name, Widget screen, {ThemeData? theme, String? tap}) {
+  // [hold] stops the clock part way, for screens that move on by themselves.
+  void shot(
+    String name,
+    Widget screen, {
+    ThemeData? theme,
+    String? tap,
+    Duration? hold,
+  }) {
     testWidgets(name, (tester) async {
       await tester.runAsync(_loadFonts);
       tester.view.physicalSize = const Size(780, 1688);
@@ -145,14 +156,25 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tester.pumpAndSettle();
-      await settle();
+      if (hold != null) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
+        await tester.pump();
+        await tester.pump(hold);
+      } else {
+        await tester.pumpAndSettle();
+        await settle();
+      }
       if (tap != null) {
         await tester.ensureVisible(find.text(tap).first);
         await tester.pumpAndSettle();
         await tester.tap(find.text(tap).first);
-        await tester.pumpAndSettle();
-        await settle();
+        // A sheet still working never settles, so step through it instead.
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        if (!name.endsWith('working')) await settle();
       }
       await expectLater(
         find.byType(MaterialApp),
@@ -192,4 +214,56 @@ void main() {
   shot('delivery', OrdersScreen(repository: _Orders('on_the_way')));
   shot('welcome', const AuthScreen(backendReady: true));
   shot('empty_cart', CartScreen(cart: CartController(_Orders())));
+  shot(
+    'splash',
+    const SplashScreen(child: SizedBox()),
+    hold: const Duration(milliseconds: 2200),
+  );
+  shot(
+    'receipt',
+    ReceiptScreen(
+      order: Order(
+        id: '7f3a9c21-0000-4000-8000-000000000000',
+        vendorName: 'Demo Kitchen',
+        zoneName: 'Within school',
+        etaHours: 2,
+        deliveryFee: 100,
+        itemsTotal: 1680,
+        address: 'Hostel A',
+        phone: '080',
+        status: 'delivered',
+        placedAt: DateTime(2027, 1, 1, 9),
+        lines: const [
+          OrderLine('Small chops', 1080, 1),
+          OrderLine('Zobo', 300, 2),
+        ],
+        payBefore: true,
+        buyerPaidAt: DateTime(2027, 1, 1, 9, 5),
+        paymentConfirmedAt: DateTime(2027, 1, 1, 9, 15),
+      ),
+    ),
+  );
+  Widget sheet(Future<void> Function() task) => Scaffold(
+    body: Builder(
+      builder: (context) => Center(
+        child: FilledButton(
+          onPressed: () => runWithStatus(
+            context,
+            task: task,
+            working: 'Sending your order',
+            busy: 'Placing…',
+            successTitle: 'Order sent!',
+            successMessage: 'The vendor can see it now. You pay them directly.',
+            actionLabel: 'Track my order',
+          ),
+          child: const Text('Go'),
+        ),
+      ),
+    ),
+  );
+  shot('sheet_working', sheet(() => Completer<void>().future), tap: 'Go');
+  shot('sheet_success', sheet(() async {}), tap: 'Go');
+  shot('sheet_failure', sheet(() async => throw StateError('no')), tap: 'Go');
+  shot('community', shell, tap: 'Community');
+  shot('welcome_dark', const AuthScreen(backendReady: true), theme: AppTheme.dark);
 }

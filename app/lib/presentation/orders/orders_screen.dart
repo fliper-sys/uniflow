@@ -5,6 +5,10 @@ import '../../l10n/language.dart';
 import '../../theme/art.dart';
 import '../../theme/widgets.dart';
 import 'order_repository.dart';
+import '../../theme/anim.dart';
+import '../../theme/status_sheet.dart';
+import '../../theme/svg_icon.dart';
+import 'receipt_screen.dart';
 
 String _when(DateTime date) {
   final minute = date.minute.toString().padLeft(2, '0');
@@ -54,19 +58,38 @@ class _OrdersScreenState extends State<OrdersScreen> {
       _busy = true;
       _error = null;
     });
-    try {
-      final repository = widget.repository;
-      await switch (action) {
+    final repository = widget.repository;
+    final confirming = action == 'confirm';
+    final outcome = await runWithStatus(
+      context,
+      working: 'Updating the order',
+      busy: 'Saving…',
+      task: () => switch (action) {
         'paid' => repository.markPaid(order.id),
         'confirm' => repository.confirmPayment(order.id),
         _ => repository.setStatus(order.id, action),
-      };
-    } catch (_) {
-      _error = 'That did not work. Please try again.';
-    }
+      },
+      successTitle: confirming ? 'Payment confirmed' : null,
+      actionLabel: confirming ? 'View receipt' : null,
+      failure: 'That did not work. Please try again.',
+    );
     if (!mounted) return;
     await _load();
-    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (outcome == StatusOutcome.action) {
+      final updated = _orders!.where((o) => o.id == order.id).firstOrNull;
+      if (updated != null) _receipt(updated);
+    }
+  }
+
+  void _receipt(Order order) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ReceiptScreen(order: order, selling: widget.shopId != null),
+      ),
+    );
   }
 
   List<(String, String)> _actions(Order order) {
@@ -108,16 +131,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
         title: Text(context.tr(selling ? 'Shop orders' : 'My orders')),
       ),
       body: orders == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const LogoLoader()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16),
                 children: [
-                  if (_error != null) Text(context.tr(_error!)),
+                  if (_error != null)
+                    orders.isEmpty
+                        ? ErrorState(onRetry: _load, message: _error!)
+                        : Text(context.tr(_error!)),
                   if (orders.isEmpty && _error == null)
-                    EmptyState(context.tr('No orders yet.')),
+                    EmptyState(
+                      context.tr('No orders yet.'),
+                      animation: Anim.onTheRoad,
+                    ),
                   for (final order in orders)
                     Card(
                       child: Padding(
@@ -197,6 +226,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         ? null
                                         : () => _set(order, action),
                                     child: Text(context.tr(label)),
+                                  ),
+                                if (order.status != 'declined' &&
+                                    order.status != 'cancelled')
+                                  TextButton.icon(
+                                    onPressed: () => _receipt(order),
+                                    icon: const SvgIcon('receipt', size: 18),
+                                    label: Text(context.tr('Receipt')),
                                   ),
                                 if (!selling && order.vendorWhatsapp != null)
                                   TextButton(
@@ -292,7 +328,7 @@ class OrderTimeline extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         if (order.status == 'on_the_way')
-          const Center(child: Motion('delivery', height: 110, times: 4)),
+          const Center(child: Motion(Anim.onTheRoad, height: 150, times: 2)),
         for (final (index, (label, reached, time)) in steps.indexed) ...[
           Row(
             children: [

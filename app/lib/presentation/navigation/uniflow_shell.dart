@@ -29,6 +29,7 @@ import '../subscription/subscription_repository.dart';
 import '../subscription/subscription_screen.dart';
 import '../unibot/unibot_repository.dart';
 import '../unibot/unibot_screen.dart';
+import '../../theme/anim.dart';
 
 class UniFlowShell extends StatefulWidget {
   const UniFlowShell({
@@ -109,9 +110,9 @@ class _UniFlowShellState extends State<UniFlowShell> {
 
   static const _destinations = <_Destination>[
     _Destination('Home', Icons.home_rounded, SvgIcon.home),
-    _Destination('Discover', Icons.explore_outlined),
+    _Destination('Discover', Icons.explore_outlined, 'grid_4_2'),
     _Destination('UniBot', Icons.auto_awesome_outlined),
-    _Destination('Community', Icons.forum_outlined),
+    _Destination('Community', Icons.forum_outlined, 'chat_2'),
     _Destination('Profile', Icons.person_outline_rounded, SvgIcon.user),
   ];
 
@@ -164,7 +165,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
                 onPressed: _loadAccess,
                 child: Text(context.tr('Try again')),
               )
-            : const CircularProgressIndicator(),
+            : const LogoLoader(),
       );
     }
     if (access.hasAccess) return child;
@@ -477,7 +478,7 @@ class _ProfileViewState extends State<_ProfileView> {
               const SizedBox(height: 16),
               if (widget.orders case final orders?)
                 MenuTile(
-                  icon: const SvgIcon(SvgIcon.orders),
+                  icon: const SvgIcon('receipt'),
                   label: context.tr('My orders'),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -516,13 +517,13 @@ class _ProfileViewState extends State<_ProfileView> {
               ],
               if (widget.onMembership case final open?)
                 MenuTile(
-                  icon: const Icon(Icons.eco_outlined),
+                  icon: const SvgIcon('badge_dollar'),
                   label: context.tr('Membership'),
                   onTap: open,
                 ),
               if (widget.enrolments case final enrolments?)
                 MenuTile(
-                  icon: const Icon(Icons.school_outlined),
+                  icon: const SvgIcon('memo_pad'),
                   label: context.tr('Your programme'),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -705,7 +706,7 @@ class _SectionView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(destination.selectedIcon, size: 40, color: Theme.of(context).colorScheme.primary),
+              const Motion(Anim.teamwork, height: 220, times: 2),
               const SizedBox(height: 18),
               Text(
                 context.tr(destination.label),

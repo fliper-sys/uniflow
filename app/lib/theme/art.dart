@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
 
+import '../l10n/language.dart';
+import 'anim.dart';
+
 /// An illustration from assets/art. With [float] it bobs a few times and then
 /// rests, so it draws the eye without running down the battery.
 class Art extends StatefulWidget {
@@ -58,11 +61,19 @@ class _ArtState extends State<Art> with SingleTickerProviderStateMixin {
   }
 }
 
-/// A Lottie animation from assets/motion, played [times] times.
+/// A Lottie animation (see [Anim]), played [times] times. It rests at [until],
+/// as a share of its length.
 class Motion extends StatefulWidget {
-  const Motion(this.name, {super.key, this.height = 140, this.times = 1});
+  const Motion(
+    this.asset, {
+    super.key,
+    this.height = 140,
+    this.times = 1,
+    this.until = 1,
+  });
 
-  final String name;
+  final String asset;
+  final double until;
   final double height;
   final int times;
 
@@ -82,12 +93,14 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
   Future<void> _play(LottieComposition composition) async {
     _controller.duration = composition.duration;
     if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.value = 1;
+      _controller.value = widget.until;
       return;
     }
     try {
       for (var i = 0; i < widget.times && mounted; i++) {
-        await _controller.forward(from: 0).orCancel;
+        final last = i == widget.times - 1;
+        _controller.value = 0;
+        await _controller.animateTo(last ? widget.until : 1).orCancel;
       }
     } on TickerCanceled {
       // The screen closed while playing.
@@ -98,7 +111,7 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: Lottie.asset(
-        'assets/motion/${widget.name}.json',
+        widget.asset,
         height: widget.height,
         controller: _controller,
         onLoaded: _play,
@@ -108,11 +121,41 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
   }
 }
 
+/// The UniFlow leaves assembling, over and over, while something loads.
+class LogoLoader extends StatelessWidget {
+  const LogoLoader({super.key, this.size = 110});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Semantics(
+        label: context.tr('Loading'),
+        child: Lottie.asset(
+          Anim.logoLeaves,
+          width: size,
+          height: size,
+          animate: !MediaQuery.disableAnimationsOf(context),
+          errorBuilder: (_, _, _) => SizedBox.square(dimension: size),
+        ),
+      ),
+    );
+  }
+}
+
 /// A friendly line shown when a list has nothing in it.
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.message, {super.key});
+  const EmptyState(
+    this.message, {
+    super.key,
+    this.animation = Anim.shopping,
+    this.action,
+  });
 
   final String message;
+  final String animation;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -121,14 +164,43 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Art('empty_bag', height: 150, float: true),
+          Motion(animation, height: 190, times: 2),
           const SizedBox(height: 14),
           Text(
             message,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          if (action != null) ...[const SizedBox(height: 16), action!],
         ],
+      ),
+    );
+  }
+}
+
+/// Shown when something could not load, with a way to try again.
+class ErrorState extends StatelessWidget {
+  const ErrorState({
+    super.key,
+    required this.onRetry,
+    this.message = 'Please check your internet connection and try again.',
+  });
+
+  final VoidCallback onRetry;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        child: EmptyState(
+          context.tr(message),
+          animation: Anim.notFound,
+          action: FilledButton(
+            onPressed: onRetry,
+            child: Text(context.tr('Try again')),
+          ),
+        ),
       ),
     );
   }

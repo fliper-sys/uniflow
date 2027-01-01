@@ -3,6 +3,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import 'subscription_repository.dart';
+import '../../theme/status_sheet.dart';
+import '../../theme/art.dart';
+import '../../theme/anim.dart';
+import '../../theme/svg_icon.dart';
 
 /// Plan picker, used both as a paywall and from the profile.
 class SubscriptionView extends StatefulWidget {
@@ -24,25 +28,22 @@ class SubscriptionView extends StatefulWidget {
 class _SubscriptionViewState extends State<SubscriptionView> {
   int _months = 6;
   bool _busy = false;
-  String? _error;
 
   Future<void> _pay() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final url = await widget.repository.checkout(_months);
-      if (!await launchUrl(url, webOnlyWindowName: '_self')) {
-        throw StateError('Could not open payment page');
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'We could not start the payment. Try again.');
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    setState(() => _busy = true);
+    await runWithStatus(
+      context,
+      working: 'Opening secure payment',
+      busy: 'Opening…',
+      failure: 'We could not start the payment. Try again.',
+      task: () async {
+        final url = await widget.repository.checkout(_months);
+        if (!await launchUrl(url, webOnlyWindowName: '_self')) {
+          throw StateError('Could not open payment page');
+        }
+      },
+    );
+    if (mounted) setState(() => _busy = false);
   }
 
   String get _status {
@@ -72,7 +73,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
           shrinkWrap: true,
           padding: const EdgeInsets.all(24),
           children: [
-            Icon(Icons.eco_rounded, size: 44, color: Theme.of(context).colorScheme.primary),
+            const Center(child: Motion(Anim.logoPop, height: 150, times: 2)),
             const SizedBox(height: 12),
             Text(context.tr('UniFlow membership'), style: titles.headlineMedium),
             const SizedBox(height: 6),
@@ -86,6 +87,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
                   borderRadius: BorderRadius.circular(20),
                   child: ListTile(
                     onTap: () => setState(() => _months = months),
+                    leading: const SvgIcon('badge_dollar', size: 28),
                     title: Text('$months ${context.tr('months')} · ₦${months * 200}'),
                     subtitle: Text(context.tr('₦200 a month, paid once')),
                     trailing: Icon(
@@ -105,7 +107,6 @@ class _SubscriptionViewState extends State<SubscriptionView> {
               onPressed: widget.onRefresh,
               child: Text(context.tr('I have paid, refresh')),
             ),
-            if (_error != null) Text(context.tr(_error!), textAlign: TextAlign.center),
           ],
         ),
       ),

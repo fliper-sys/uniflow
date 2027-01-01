@@ -3,7 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/anim.dart';
 import '../../theme/art.dart';
+import '../../theme/svg_icon.dart';
 import 'auth_repository.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -217,7 +219,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   // Plays a few times, then rests. Left out on the long sign-up form.
                   if (!_isRegistering)
                     const Center(
-                      child: Motion('welcome', height: 170, times: 3),
+                      child: Motion(Anim.welcome, height: 170, times: 3),
                     ),
                   const SizedBox(height: 12),
                   Text(
@@ -249,7 +251,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           _field(
                             controller: _name,
                             label: context.tr('Full name'),
-                            icon: Icons.person_outline_rounded,
+                            icon: const SvgIcon(SvgIcon.user, size: 20),
                             textCapitalization: TextCapitalization.words,
                             validator: (value) =>
                                 (value == null || value.trim().length < 2)
@@ -260,7 +262,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           _field(
                             controller: _phone,
                             label: context.tr('Phone number (optional)'),
-                            icon: Icons.phone_outlined,
+                            icon: const Icon(Icons.phone_outlined, size: 20),
                             keyboardType: TextInputType.phone,
                           ),
                           const SizedBox(height: 14),
@@ -268,7 +270,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         _field(
                           controller: _email,
                           label: context.tr('Email address'),
-                          icon: Icons.mail_outline_rounded,
+                          icon: const SvgIcon('at', size: 20),
                           keyboardType: TextInputType.emailAddress,
                           validator: (value) {
                             final email = value?.trim() ?? '';
@@ -283,7 +285,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         _field(
                           controller: _password,
                           label: context.tr('Password'),
-                          icon: Icons.lock_outline_rounded,
+                          icon: const SvgIcon('lock', size: 20),
                           obscureText: _obscurePassword,
                           suffix: IconButton(
                             tooltip: _obscurePassword
@@ -292,10 +294,9 @@ class _AuthScreenState extends State<AuthScreen> {
                             onPressed: () => setState(
                               () => _obscurePassword = !_obscurePassword,
                             ),
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                            icon: SvgIcon(
+                              _obscurePassword ? 'unlock' : 'lock',
+                              size: 20,
                             ),
                           ),
                           validator: (value) => (value ?? '').length < 8
@@ -315,7 +316,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           _field(
                             controller: _confirmPassword,
                             label: context.tr('Confirm password'),
-                            icon: Icons.lock_outline_rounded,
+                            icon: const SvgIcon('lock', size: 20),
                             obscureText: _obscurePassword,
                             validator: (value) => value != _password.text
                                 ? context.tr('Passwords do not match.')
@@ -395,7 +396,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget _field({
     required TextEditingController controller,
     required String label,
-    required IconData icon,
+    required Widget icon,
     String? Function(String?)? validator,
     TextInputType? keyboardType,
     TextCapitalization textCapitalization = TextCapitalization.none,
@@ -412,7 +413,8 @@ class _AuthScreenState extends State<AuthScreen> {
       enabled: !_isBusy,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, size: 20),
+        prefixIcon: Center(widthFactor: 1, heightFactor: 1, child: icon),
+        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         suffixIcon: suffix,
       ),
     );

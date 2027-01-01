@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
 import 'order_repository.dart';
+import '../../theme/art.dart';
 
 /// A vendor chooses when students pay.
 class PaymentScreen extends StatefulWidget {
@@ -88,7 +89,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       body: _loading
           ? Center(
               child: _message == null
-                  ? const CircularProgressIndicator()
+                  ? const LogoLoader()
                   : FilledButton(
                       onPressed: _load,
                       child: Text(context.tr('Try again')),

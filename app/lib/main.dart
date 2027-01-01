@@ -8,6 +8,7 @@ import 'l10n/language.dart';
 import 'presentation/auth/auth_callback_screen.dart';
 import 'presentation/auth/auth_gate.dart';
 import 'presentation/onboarding/onboarding_screen.dart';
+import 'presentation/splash/splash_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 
@@ -32,11 +33,14 @@ Future<void> main() async {
     }
   }
 
-  runApp(const UniFlowApp());
+  runApp(const UniFlowApp(splash: true));
 }
 
 class UniFlowApp extends StatelessWidget {
-  const UniFlowApp({super.key});
+  const UniFlowApp({super.key, this.splash = false});
+
+  /// Whether to open with the animated logo.
+  final bool splash;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +59,8 @@ class UniFlowApp extends StatelessWidget {
             settings: RouteSettings(name: initialRoute),
             builder: (_) => initialRoute == '/oauth/consent'
                 ? AuthCallbackScreen(flow: Uri.base.queryParameters['flow'])
+                : splash
+                ? const SplashScreen(child: _Launch())
                 : const _Launch(),
           ),
         ],

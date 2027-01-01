@@ -4,6 +4,7 @@ import '../../l10n/language.dart';
 import '../../theme/art.dart';
 
 import 'unibot_repository.dart';
+import '../../theme/svg_icon.dart';
 
 const _services = <(String, String, IconData)>[
   ('ask', 'Ask', Icons.help_outline_rounded),
@@ -169,7 +170,7 @@ class _UniBotScreenState extends State<UniBotScreen> {
                   },
                 ),
         ),
-        if (_busy) const LinearProgressIndicator(),
+        if (_busy) const LogoLoader(size: 56),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -191,7 +192,7 @@ class _UniBotScreenState extends State<UniBotScreen> {
               suffixIcon: IconButton(
                 tooltip: context.tr('Send'),
                 onPressed: _busy ? null : _send,
-                icon: const Icon(Icons.send_rounded),
+                icon: const SvgIcon('paperplane', size: 22),
               ),
             ),
           ),
