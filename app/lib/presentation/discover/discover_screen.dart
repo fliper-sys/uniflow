@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
+import '../../theme/anim.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/art.dart';
 import '../tools/focus_screen.dart';
 import '../tools/gpa_screen.dart';
 import '../tools/planner_screen.dart';
 
-/// Study tools and shortcuts. Always dark, like the design it follows.
+/// Study tools and shortcuts.
 class DiscoverScreen extends StatelessWidget {
   const DiscoverScreen({
     super.key,
@@ -36,42 +38,50 @@ class DiscoverScreen extends StatelessWidget {
       ('Study plan', Icons.event_note_rounded, _Blob.circle, () => onAskBot('plan', '')),
       ('Summarise notes', Icons.notes_rounded, _Blob.wavy, () => onAskBot('summarise', '')),
     ];
-    Widget subject(String title, IconData icon, Color color, String prompt) =>
+    Widget subject(
+      String title,
+      IconData icon,
+      Color color,
+      String prompt,
+      String animation,
+    ) =>
         _ColourCard(
+          animation: animation,
           title: context.tr(title),
           icon: icon,
           color: color,
           onTap: () => onAskBot('explain', prompt),
         );
     final cards = [
-      subject('Math problems', Icons.calculate_rounded, AppColors.coral, 'Help me solve this maths problem: '),
+      subject('Math problems', Icons.calculate_rounded, AppColors.coral, 'Help me solve this maths problem: ', Anim.rocket),
       _ColourCard(
         title: context.tr('Quizzes & tests'),
+        animation: Anim.success,
         icon: Icons.checklist_rounded,
         color: AppColors.sky,
         onTap: () => onAskBot('quiz', 'Quiz me on '),
       ),
-      subject('Physics', Icons.science_rounded, AppColors.mint, 'Explain this physics topic: '),
-      subject('Biology', Icons.coronavirus_rounded, AppColors.lavender, 'Explain this biology topic: '),
+      subject('Physics', Icons.science_rounded, AppColors.mint, 'Explain this physics topic: ', Anim.logoPop),
+      subject('Biology', Icons.coronavirus_rounded, AppColors.lavender, 'Explain this biology topic: ', Anim.logoLeaves),
       _ColourCard(
         title: context.tr('Campus market'),
+        animation: Anim.shopping,
         icon: Icons.storefront_rounded,
         color: AppColors.yellow,
         onTap: onMarket,
       ),
       _ColourCard(
         title: context.tr('Airtime & data'),
+        animation: Anim.onTheRoad,
         icon: Icons.phone_android_rounded,
         color: AppColors.peach,
         onTap: onAirtime,
       ),
     ];
 
-    return Theme(
-      data: AppTheme.dark,
-      child: Material(
-        color: AppColors.night,
-        child: Center(
+    return Material(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: ListView(
@@ -80,8 +90,8 @@ class DiscoverScreen extends StatelessWidget {
                 Text(
                   context.tr('Discover'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -93,7 +103,7 @@ class DiscoverScreen extends StatelessWidget {
                   onTap: onPapers ?? () => onAskBot('quiz', 'Quiz me on '),
                 ),
                 const SizedBox(height: 22),
-                _heading(context.tr('Study Tools')),
+                _heading(context, context.tr('Study Tools')),
                 SizedBox(
                   height: 128,
                   child: ListView(
@@ -110,7 +120,16 @@ class DiscoverScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _heading(context.tr('Solve with UniBot')),
+                Row(
+                  children: [
+                    _heading(context, context.tr('Solve with UniBot')),
+                    const SizedBox(width: 6),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Motion(Anim.logoLeaves, height: 30, times: 2),
+                    ),
+                  ],
+                ),
                 for (var i = 0; i < cards.length; i += 2)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -126,16 +145,15 @@ class DiscoverScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 
-  Widget _heading(String text) => Padding(
+  Widget _heading(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Text(
       text,
-      style: const TextStyle(
-        color: Colors.white,
+      style: TextStyle(
+        color: Theme.of(context).colorScheme.onSurface,
         fontSize: 17,
         fontWeight: FontWeight.w700,
       ),
@@ -160,7 +178,14 @@ class _Hero extends StatelessWidget {
         onTap: onTap,
         child: CustomPaint(
           painter: const _Ripples(),
-          child: Padding(
+          child: Stack(
+            children: [
+              const Positioned(
+                right: 6,
+                bottom: 0,
+                child: Motion(Anim.reading, height: 112, times: 2),
+              ),
+              Padding(
             padding: const EdgeInsets.fromLTRB(18, 26, 18, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,6 +219,8 @@ class _Hero extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+            ],
           ),
         ),
       ),
@@ -289,7 +316,7 @@ class _Tool extends StatelessWidget {
                 width: 82,
                 height: 82,
                 decoration: BoxDecoration(
-                  color: AppColors.nightCard,
+                  color: Theme.of(context).cardTheme.color,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 alignment: Alignment.center,
@@ -307,8 +334,8 @@ class _Tool extends StatelessWidget {
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 11,
                   height: 1.2,
                 ),
@@ -326,12 +353,14 @@ class _ColourCard extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.color,
+    required this.animation,
     required this.onTap,
   });
 
   final String title;
   final IconData icon;
   final Color color;
+  final String animation;
   final VoidCallback onTap;
 
   @override
@@ -359,6 +388,13 @@ class _ColourCard extends StatelessWidget {
                     height: 1.2,
                     fontWeight: FontWeight.w800,
                   ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                bottom: 4,
+                child: ExcludeSemantics(
+                  child: Motion(animation, height: 34, times: 2),
                 ),
               ),
               Positioned(

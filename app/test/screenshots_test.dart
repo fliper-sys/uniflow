@@ -479,7 +479,8 @@ void main() {
   shot('sheet_working', sheet(() => Completer<void>().future), tap: 'Go');
   shot('sheet_success', sheet(() async {}), tap: 'Go');
   shot('sheet_failure', sheet(() async => throw StateError('no')), tap: 'Go');
-  shot('community', shell, tap: 'Community');
+  shot('market_tab', shell, tap: 'Market');
+  shot('community', shell, tap: 'UniConnect');
   shot('welcome_dark', const AuthScreen(backendReady: true), theme: AppTheme.dark);
 
   CartController fullCart() {
@@ -506,7 +507,9 @@ void main() {
   shot('onboarding_3', OnboardingScreen(onDone: () {}), tap: 'Next', times: 2);
   shot('sign_up', const AuthScreen(backendReady: true),
       tap: 'New to uni+flow? Create an account');
-  shot('discover_light_theme', shell, theme: AppTheme.light, tap: 'Discover');
+  shot('discover_dark', shell, theme: AppTheme.dark, tap: 'Discover');
+  shot('market_dark', page(MarketScreen(repository: _Market())),
+      theme: AppTheme.dark);
   shot('cart', CartScreen(cart: fullCart()));
   shot('cart_dropdown', CartScreen(cart: fullCart()), tap: 'Delivery area');
   shot('orders_many', OrdersScreen(repository: _ManyOrders(), cart: fullCart()));

@@ -335,7 +335,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     selected: true,
                     onTap: () => _push(
                       Theme(
-                        data: AppTheme.market,
+                        data: AppTheme.marketOf(context),
                         child: Scaffold(
                           appBar: AppBar(),
                           body: MarketScreen(repository: catalog, cart: cart),

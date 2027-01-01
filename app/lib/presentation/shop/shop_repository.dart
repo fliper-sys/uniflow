@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../enrolment/enrolment_repository.dart';
+import '../profile/avatar_storage.dart';
 
 class Shop {
   const Shop({
@@ -14,6 +15,7 @@ class Shop {
     this.trialEndsAt,
     this.paidUntil,
     this.live = false,
+    this.photoUrl,
   });
 
   final String id;
@@ -24,6 +26,7 @@ class Shop {
   final DateTime? trialEndsAt;
   final DateTime? paidUntil;
   final bool live;
+  final String? photoUrl;
 }
 
 class ShopProduct {
@@ -67,6 +70,7 @@ abstract interface class ShopRepository {
     String whatsapp,
   );
   Future<void> updateShop(String name, String bio, String whatsapp);
+  Future<void> setShopPhoto(Photo photo);
   Future<List<ShopProduct>> products(String shopId);
   Future<void> saveProduct(String shopId, ShopProduct product, Photo? photo);
   Future<void> deleteProduct(String productId);
@@ -96,7 +100,9 @@ class SupabaseShopRepository implements ShopRepository {
     if (row == null) return null;
     final billing = await _client.rpc<List<dynamic>>('my_shop_billing');
     final bill = billing.first as Map<String, dynamic>;
+    final photo = await _shopPhotoPath();
     return Shop(
+      photoUrl: photo == null ? null : avatarUrl(_client, photo),
       id: row['id'] as String,
       name: row['name'] as String,
       status: row['status'] as String,
@@ -106,6 +112,28 @@ class SupabaseShopRepository implements ShopRepository {
       paidUntil: _date(bill['paid_until']),
       live: bill['live'] as bool? ?? false,
     );
+  }
+
+  Future<String?> _shopPhotoPath() async {
+    try {
+      final row = await _client
+          .from('vendors')
+          .select('photo_path')
+          .eq('owner_id', _userId)
+          .maybeSingle();
+      return row?['photo_path'] as String?;
+    } catch (_) {
+      // The database may not have shop photos yet.
+      return null;
+    }
+  }
+
+  @override
+  Future<void> setShopPhoto(Photo photo) async {
+    final old = await _shopPhotoPath();
+    final path = await uploadAvatar(_client, _userId, 'shop', photo);
+    await _client.rpc<void>('set_my_shop_photo', params: {'photo': path});
+    await removeAvatar(_client, old);
   }
 
   @override

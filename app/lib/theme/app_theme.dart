@@ -73,6 +73,10 @@ InputDecorationTheme _fields(Color fill, Color focus, [Color? edge]) {
 }
 
 abstract final class AppTheme {
+  /// The marketplace in whichever of light or dark the app is using.
+  static ThemeData marketOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? market : light;
+
   /// Dark forest look for the marketplace.
   static ThemeData get market {
     final base = light;
@@ -81,7 +85,14 @@ abstract final class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.green,
         brightness: Brightness.dark,
-      ).copyWith(primary: AppColors.lime, surface: AppColors.night),
+      ).copyWith(
+        primary: AppColors.lime,
+        onPrimary: AppColors.night,
+        surface: AppColors.night,
+        onSurface: text,
+        onSurfaceVariant: AppColors.nightMuted,
+        secondaryContainer: AppColors.moss,
+      ),
       scaffoldBackgroundColor: AppColors.night,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.night,

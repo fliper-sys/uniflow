@@ -73,7 +73,7 @@ void main() {
     );
 
     expect(find.text('Discover'), findsOneWidget);
-    expect(find.text('Community'), findsOneWidget);
+    expect(find.text('Market'), findsWidgets);
     expect(find.text('UniBot'), findsWidgets);
   });
 }

@@ -12,6 +12,9 @@ import 'shop_repository.dart';
 import '../../theme/art.dart';
 import '../../theme/status_sheet.dart';
 import '../../theme/anim.dart';
+import '../../theme/photo_avatar.dart';
+import '../../theme/svg_icon.dart';
+import '../profile/photo_picker.dart';
 
 /// Turns a local number such as 0801... into the 234801... form WhatsApp needs.
 String? whatsappNumber(String input) {
@@ -119,6 +122,37 @@ class _MyShopScreenState extends State<MyShopScreen> {
     if (!mounted) return;
     if (mounted) setState(() => _busy = false);
   }
+
+  Future<void> _changePhoto() async {
+    setState(() => _error = null);
+    try {
+      final photo = await pickPhoto();
+      if (photo == null || !mounted) return;
+      await _run(
+        () => widget.repository.setShopPhoto(photo),
+        working: 'Uploading your photo',
+        busy: 'Uploading…',
+        successTitle: 'Photo updated',
+      );
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'We could not open that photo.');
+    }
+  }
+
+  Widget _shopPhoto(Shop shop) => Center(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PhotoAvatar(
+        url: shop.photoUrl,
+        radius: 44,
+        label: context.tr('Change shop photo'),
+        onTap: _busy ? null : _changePhoto,
+        child: const SvgIcon(SvgIcon.shop, size: 36),
+      ),
+    ),
+  );
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
@@ -291,6 +325,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
     }
     if (shop.status != 'approved') {
       return [
+        _shopPhoto(shop),
         if (shop.status == 'pending')
           const Center(child: Motion(Anim.teamwork, height: 220, times: 2)),
         Text(shop.name, style: titles.headlineMedium),
@@ -308,6 +343,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
     final paid = shop.paidUntil;
     final until = paid ?? shop.trialEndsAt;
     return [
+      _shopPhoto(shop),
       Text(shop.name, style: titles.headlineMedium),
       const SizedBox(height: 8),
       Text(

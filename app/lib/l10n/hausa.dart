@@ -375,4 +375,10 @@ const hausa = <String, String>{
   'Planner': 'Jadawali',
   'GPA': 'GPA',
   'Students cannot order yet. Add a delivery area.': 'Ɗalibai ba za su iya yin oda ba tukuna. Ƙara wurin kai kaya.',
+  'Change photo': 'Canza hoto',
+  'Change shop photo': 'Canza hoton shago',
+  'Uploading your photo': 'Ana ɗora hotonka',
+  'Uploading…': 'Ana ɗorawa…',
+  'Photo updated': 'An sabunta hoto',
+  'We could not upload your photo. Please try again.': 'Ba mu iya ɗora hotonka ba. Sake gwadawa.',
 };
