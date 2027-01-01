@@ -107,7 +107,7 @@ class _MarketScreenState extends State<MarketScreen> {
               tooltip: context.tr('Low price first'),
               isSelected: _cheapestFirst,
               icon: const Icon(Icons.swap_vert_rounded),
-              selectedIcon: const Icon(
+              selectedIcon: Icon(
                 Icons.swap_vert_circle_rounded,
                 color: Theme.of(context).colorScheme.primary,
               ),
