@@ -168,7 +168,7 @@ class _Banner extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Theme.of(context).cardTheme.color!,
+            Theme.of(context).cardTheme.color ?? Theme.of(context).colorScheme.surface,
             Theme.of(context).colorScheme.secondaryContainer,
           ],
         ),
@@ -474,7 +474,7 @@ class _ProductImage extends StatelessWidget {
           radius: .9,
           colors: [
             theme.colorScheme.secondaryContainer,
-            theme.cardTheme.color!,
+            theme.cardTheme.color ?? theme.colorScheme.surface,
           ],
         ),
       ),
