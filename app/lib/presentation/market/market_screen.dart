@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
+import '../../theme/svg_icon.dart';
 import '../../theme/widgets.dart';
 import '../orders/cart_controller.dart';
 import '../orders/cart_screen.dart';
@@ -57,7 +58,7 @@ class _MarketScreenState extends State<MarketScreen> {
     final all = _market.products;
     if (_market.failed) {
       return Center(
-        child: FilledButton(
+        child: FilledButton.icon(
           onPressed: _market.load,
           child: Text(context.tr('Try again')),
         ),
@@ -496,7 +497,7 @@ class CartButton extends StatelessWidget {
         icon: Badge(
           isLabelVisible: cart.count > 0,
           label: Text('${cart.count}'),
-          child: const Icon(Icons.shopping_bag_outlined),
+          child: const SvgIcon(SvgIcon.cart, size: 26),
         ),
       ),
     );
@@ -638,13 +639,14 @@ class ProductScreen extends StatelessWidget {
                     backgroundColor: AppColors.lime,
                     foregroundColor: AppColors.night,
                   ),
+                  icon: const SvgIcon(SvgIcon.cart, size: 20),
                   onPressed: () {
                     cart.add(product);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(context.tr('Added to cart'))),
                     );
                   },
-                  child: Text(context.tr('Add to cart')),
+                  label: Text(context.tr('Add to cart')),
                 ),
               ),
             ),
@@ -738,8 +740,8 @@ class ProductScreen extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
-                                  Icons.storefront_outlined,
+                                const SvgIcon(
+                                  SvgIcon.shop,
                                   color: AppColors.lime,
                                 ),
                                 const SizedBox(width: 12),
@@ -799,7 +801,7 @@ class _VendorScreenState extends State<VendorScreen> {
         const CircleAvatar(
           radius: 36,
           backgroundColor: AppColors.moss,
-          child: Icon(Icons.storefront_rounded, color: AppColors.lime),
+          child: SvgIcon(SvgIcon.shop, size: 32, color: AppColors.lime),
         ),
         const SizedBox(height: 12),
         if (vendor.bio != null)

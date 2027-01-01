@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
+import '../../theme/svg_icon.dart';
+import '../../theme/theme_controller.dart';
 import '../../theme/widgets.dart';
 
 class HomeDashboard extends StatelessWidget {
@@ -167,20 +169,20 @@ class HomeDashboard extends StatelessWidget {
   Widget _shortcuts(BuildContext context) {
     final tiles = [
       ActionTile(
-        icon: Icons.storefront_outlined,
+        icon: const SvgIcon(SvgIcon.shop),
         label: context.tr('Market'),
         selected: true,
         onTap: () => onNavigate(1),
       ),
       if (onPapers case final open?)
         ActionTile(
-          icon: Icons.description_outlined,
+          icon: const Icon(Icons.description_outlined),
           label: context.tr('Past questions'),
           onTap: open,
         ),
       if (onAirtime case final open?)
         ActionTile(
-          icon: Icons.phone_android_rounded,
+          icon: const SvgIcon(SvgIcon.mobile),
           label: context.tr('Airtime & data'),
           onTap: open,
         ),
@@ -268,20 +270,37 @@ class _TopBar extends StatelessWidget {
           ),
         ],
         const Spacer(),
+        IconButton(
+          tooltip: context.tr(
+            Theme.of(context).brightness == Brightness.dark ? 'Light' : 'Dark',
+          ),
+          onPressed: () => ThemeController.set(
+            Theme.of(context).brightness == Brightness.dark
+                ? ThemeMode.light
+                : ThemeMode.dark,
+          ),
+          icon: SvgIcon(
+            Theme.of(context).brightness == Brightness.dark
+                ? SvgIcon.light
+                : SvgIcon.dark,
+            color: Theme.of(context).colorScheme.onSurface,
+            size: 26,
+          ),
+        ),
         if (isWide)
           TextButton.icon(
             onPressed: () => onNavigate(4),
-            icon: const Icon(Icons.person_outline_rounded, size: 19),
+            icon: const SvgIcon(SvgIcon.user, size: 20),
             label: Text(context.tr('Set up profile')),
           )
         else
           IconButton(
             tooltip: context.tr('Set up profile'),
             onPressed: () => onNavigate(4),
-            icon: Icon(
-              Icons.account_circle_outlined,
+            icon: SvgIcon(
+              SvgIcon.user,
               color: Theme.of(context).colorScheme.onSurface,
-              size: 27,
+              size: 26,
             ),
           ),
       ],
@@ -461,14 +480,19 @@ class _ModuleCard extends StatelessWidget {
                     : module.tint,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                module.icon,
+              alignment: Alignment.center,
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  size: 20,
                 color: dark
                     ? AppColors.lime
                     : tall
                     ? colors.primary
                     : AppColors.night,
-                size: 20,
+                ),
+                child: module.name == 'UniMarket'
+                    ? const SvgIcon(SvgIcon.shop)
+                    : Icon(module.icon),
               ),
             ),
             SizedBox(height: tall ? 40 : 16),

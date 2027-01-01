@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
+import '../../theme/svg_icon.dart';
 import '../../theme/theme_controller.dart';
 import '../../theme/widgets.dart';
 import '../airtime/airtime_screen.dart';
@@ -73,11 +74,11 @@ class _UniFlowShellState extends State<UniFlowShell> {
   }
 
   static const _destinations = <_Destination>[
-    _Destination('Home', Icons.home_rounded),
-    _Destination('Discover', Icons.explore_outlined),
+    _Destination('Home', Icons.home_rounded, SvgIcon.home),
+    _Destination('Discover', Icons.explore_outlined, SvgIcon.shop),
     _Destination('UniBot', Icons.auto_awesome_outlined),
     _Destination('Community', Icons.forum_outlined),
-    _Destination('Profile', Icons.person_outline_rounded),
+    _Destination('Profile', Icons.person_outline_rounded, SvgIcon.user),
   ];
 
   Access? _access;
@@ -250,8 +251,8 @@ class _UniFlowShellState extends State<UniFlowShell> {
                     destinations: [
                       for (final destination in _destinations)
                         NavigationDestination(
-                          icon: Icon(destination.icon),
-                          selectedIcon: Icon(destination.selectedIcon),
+                          icon: destination.glyph(selected: false),
+                          selectedIcon: destination.glyph(selected: true),
                           label: context.tr(destination.label),
                         ),
                     ],
@@ -371,7 +372,15 @@ class _ProfileViewState extends State<_ProfileView> {
                     padding: const EdgeInsets.all(18),
                     child: Row(
                       children: [
-                        const IconBubble(Icons.person_outline_rounded, size: 52),
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: Theme.of(context).colorScheme.surface,
+                          child: SvgIcon(
+                            SvgIcon.user,
+                            size: 28,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -411,8 +420,8 @@ class _ProfileViewState extends State<_ProfileView> {
                   showSelectedIcon: false,
                   segments: [
                     ButtonSegment(value: ThemeMode.system, label: Text(context.tr('Auto'))),
-                    ButtonSegment(value: ThemeMode.light, label: Text(context.tr('Light'))),
-                    ButtonSegment(value: ThemeMode.dark, label: Text(context.tr('Dark'))),
+                    ButtonSegment(value: ThemeMode.light, icon: const SvgIcon(SvgIcon.light, size: 18), label: Text(context.tr('Light'))),
+                    ButtonSegment(value: ThemeMode.dark, icon: const SvgIcon(SvgIcon.dark, size: 18), label: Text(context.tr('Dark'))),
                   ],
                   selected: {mode},
                   onSelectionChanged: (value) =>
@@ -440,7 +449,7 @@ class _ProfileViewState extends State<_ProfileView> {
               const SizedBox(height: 16),
               if (widget.orders case final orders?)
                 MenuTile(
-                  icon: Icons.receipt_long_outlined,
+                  icon: const SvgIcon(SvgIcon.orders),
                   label: context.tr('My orders'),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -450,7 +459,7 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               if (widget.shops case final shops?) ...[
                 MenuTile(
-                  icon: Icons.storefront_outlined,
+                  icon: const SvgIcon(SvgIcon.shop),
                   label: context.tr('My shop'),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -466,7 +475,7 @@ class _ProfileViewState extends State<_ProfileView> {
                   builder: (context, snapshot) => snapshot.data != true
                       ? const SizedBox.shrink()
                       : MenuTile(
-                          icon: Icons.how_to_reg_outlined,
+                          icon: const Icon(Icons.how_to_reg_outlined),
                           label: 'Shop applications',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
@@ -479,13 +488,13 @@ class _ProfileViewState extends State<_ProfileView> {
               ],
               if (widget.onMembership case final open?)
                 MenuTile(
-                  icon: Icons.eco_outlined,
+                  icon: const Icon(Icons.eco_outlined),
                   label: context.tr('Membership'),
                   onTap: open,
                 ),
               if (widget.enrolments case final enrolments?)
                 MenuTile(
-                  icon: Icons.school_outlined,
+                  icon: const Icon(Icons.school_outlined),
                   label: context.tr('Your programme'),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -627,10 +636,12 @@ class _SideNavItem extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 13),
               child: Row(
                 children: [
-                  Icon(
-                    selected ? destination.selectedIcon : destination.icon,
-                    size: 20,
-                    color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                  IconTheme.merge(
+                    data: IconThemeData(
+                      size: 20,
+                      color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    child: destination.glyph(selected: selected),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -711,10 +722,16 @@ class _Wordmark extends StatelessWidget {
 }
 
 class _Destination {
-  const _Destination(this.label, this.icon);
+  const _Destination(this.label, this.icon, [this.svg]);
 
   final String label;
   final IconData icon;
+  final String? svg;
+
+  Widget glyph({required bool selected}) => switch (svg) {
+    final name? => SvgIcon(name),
+    null => Icon(selected ? selectedIcon : icon),
+  };
 
   IconData get selectedIcon => switch (label) {
     'Home' => Icons.home_rounded,

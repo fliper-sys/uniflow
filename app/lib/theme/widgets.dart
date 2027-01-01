@@ -86,7 +86,7 @@ class ActionTile extends StatelessWidget {
     this.selected = false,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onTap;
   final bool selected;
@@ -101,7 +101,10 @@ class ActionTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
       child: Column(
         children: [
-          Icon(icon, color: foreground),
+          IconTheme.merge(
+            data: IconThemeData(color: foreground),
+            child: icon,
+          ),
           const SizedBox(height: 5),
           Text(
             label,
@@ -173,7 +176,7 @@ class MenuTile extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onTap;
 
@@ -194,10 +197,13 @@ class MenuTile extends StatelessWidget {
                 color: sageOf(context),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(
-                icon,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurface,
+              alignment: Alignment.center,
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  size: 22,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                child: icon,
               ),
             ),
             const SizedBox(width: 12),
