@@ -17,6 +17,11 @@ abstract final class AppColors {
   static const sage = Color(0xFFCEDAC4);
 }
 
+// A component text style replaces the inherited one, so it must name the font.
+String? get _font => Typography.material2021(
+  platform: defaultTargetPlatform,
+).black.labelLarge?.fontFamily;
+
 ChipThemeData _chips({
   required Color on,
   required Color onText,
@@ -27,10 +32,7 @@ ChipThemeData _chips({
     (states) => states.contains(WidgetState.selected) ? on : off,
   ),
   labelStyle: TextStyle(
-    // A chip label style replaces the inherited one, so name the font.
-    fontFamily: Typography.material2021(
-      platform: defaultTargetPlatform,
-    ).black.labelLarge?.fontFamily,
+    fontFamily: _font,
     fontSize: 12,
     fontWeight: FontWeight.w600,
     color: WidgetStateColor.resolveWith(
@@ -77,6 +79,12 @@ abstract final class AppTheme {
       textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
       cardTheme: base.cardTheme.copyWith(color: AppColors.nightCard),
       inputDecorationTheme: _fields(AppColors.nightCard, AppColors.lime),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: base.outlinedButtonTheme.style?.copyWith(
+          foregroundColor: const WidgetStatePropertyAll(text),
+          side: const WidgetStatePropertyAll(BorderSide(color: AppColors.moss)),
+        ),
+      ),
       chipTheme: _chips(
         on: AppColors.lime,
         onText: AppColors.night,
@@ -213,7 +221,11 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: TextStyle(
+            fontFamily: _font,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(

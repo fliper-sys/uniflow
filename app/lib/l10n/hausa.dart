@@ -267,4 +267,8 @@ const hausa = <String, String>{
   'Picks from every shop': 'Zaɓaɓɓu daga kowane shago',
   'Completed': 'An kammala',
   'In progress': 'Ana kan yi',
+  'Good morning': 'Ina kwana',
+  'Good afternoon': 'Ina wuni',
+  'Good evening': 'Barka da yamma',
+  'Track my order': 'Bi diddigin odata',
 };

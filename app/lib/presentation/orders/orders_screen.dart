@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
+import '../../theme/art.dart';
 import '../../theme/widgets.dart';
 import 'order_repository.dart';
 
@@ -116,7 +117,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 children: [
                   if (_error != null) Text(context.tr(_error!)),
                   if (orders.isEmpty && _error == null)
-                    Text(context.tr('No orders yet.')),
+                    EmptyState(context.tr('No orders yet.')),
                   for (final order in orders)
                     Card(
                       child: Padding(
@@ -290,6 +291,8 @@ class OrderTimeline extends StatelessWidget {
           ),
           const SizedBox(height: 14),
         ],
+        if (order.status == 'on_the_way')
+          const Center(child: Motion('delivery', height: 110, times: 4)),
         for (final (index, (label, reached, time)) in steps.indexed) ...[
           Row(
             children: [

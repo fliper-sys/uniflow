@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
+import '../../theme/art.dart';
 import 'cart_controller.dart';
 import 'order_repository.dart';
 import 'orders_screen.dart';
@@ -31,6 +32,28 @@ class _CartScreenState extends State<CartScreen> {
         builder: (_) => OrdersScreen(repository: widget.cart.repository),
       ),
     );
+    // Celebrate on top of the orders list.
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Motion('success', height: 150),
+            Text(
+              context.tr('Order placed'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.tr('Track my order')),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -50,7 +73,7 @@ class _CartScreenState extends State<CartScreen> {
         builder: (context, _) {
           final groups = widget.cart.byVendor;
           if (groups.isEmpty) {
-            return Center(child: Text(context.tr('Your cart is empty.')));
+            return Center(child: EmptyState(context.tr('Your cart is empty.')));
           }
           return Center(
             child: ConstrainedBox(

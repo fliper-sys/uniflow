@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/art.dart';
 import 'auth_repository.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -191,7 +192,14 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ],
                   ),
-                  SizedBox(height: isWide ? 48 : 36),
+                  SizedBox(height: isWide ? 32 : 20),
+                  // Only on sign-in: the registration form is already long.
+                  if (!_isRegistering) ...[
+                    const Center(
+                      child: Art('welcome', height: 190, float: true),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
                   Text(
                     _isRegistering ? context.tr('Make UniFlow yours.') : context.tr('Welcome back.'),
                     style: Theme.of(context).textTheme.headlineMedium,

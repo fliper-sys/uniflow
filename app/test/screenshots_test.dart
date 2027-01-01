@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:uniflow/presentation/auth/auth_screen.dart';
 import 'package:uniflow/presentation/enrolment/enrolment_repository.dart';
 import 'package:uniflow/presentation/market/market_repository.dart';
 import 'package:uniflow/presentation/market/market_screen.dart';
 import 'package:uniflow/presentation/navigation/uniflow_shell.dart';
 import 'package:uniflow/presentation/orders/cart_controller.dart';
+import 'package:uniflow/presentation/orders/cart_screen.dart';
 import 'package:uniflow/presentation/orders/order_repository.dart';
 import 'package:uniflow/presentation/orders/orders_screen.dart';
 import 'package:uniflow/presentation/shop/shop_repository.dart';
@@ -56,6 +58,10 @@ class _Market implements MarketRepository {
 }
 
 class _Orders implements OrderRepository {
+  _Orders([this.status = 'accepted']);
+
+  final String status;
+
   @override
   Future<List<Order>> orders({String? shopId}) async => [
     Order(
@@ -67,9 +73,10 @@ class _Orders implements OrderRepository {
       itemsTotal: 1080,
       address: 'Hostel A',
       phone: '080',
-      status: 'accepted',
+      status: status,
       placedAt: DateTime(2027, 1, 1, 9),
       acceptedAt: DateTime(2027, 1, 1, 9, 20),
+      sentAt: status == 'on_the_way' ? DateTime(2027, 1, 1, 9, 40) : null,
       lines: const [OrderLine('Small chops', 1080, 1)],
       payBefore: true,
       buyerPaidAt: DateTime(2027, 1, 1, 9, 5),
@@ -126,12 +133,22 @@ void main() {
           home: screen,
         ),
       );
+      // Illustrations and animations load from disk in real time.
+      Future<void> settle() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
+        await tester.pumpAndSettle();
+      }
+
       await tester.pumpAndSettle();
+      await settle();
       if (tap != null) {
         await tester.ensureVisible(find.text(tap).first);
         await tester.pumpAndSettle();
         await tester.tap(find.text(tap).first);
         await tester.pumpAndSettle();
+        await settle();
       }
       await expectLater(
         find.byType(MaterialApp),
@@ -165,4 +182,7 @@ void main() {
   shot('market', market());
   shot('product', market(), tap: 'Small chops');
   shot('orders', OrdersScreen(repository: _Orders()));
+  shot('delivery', OrdersScreen(repository: _Orders('on_the_way')));
+  shot('welcome', const AuthScreen(backendReady: true));
+  shot('empty_cart', CartScreen(cart: CartController(_Orders())));
 }

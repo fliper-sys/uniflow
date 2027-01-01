@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/art.dart';
 import '../../theme/widgets.dart';
 
 class HomeDashboard extends StatelessWidget {
@@ -98,7 +99,12 @@ class HomeDashboard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _TopBar(onNavigate: onNavigate, isWide: isWide),
-                    const SizedBox(height: 36),
+                    const SizedBox(height: 28),
+                    Text(
+                      '${context.tr(greetingFor(DateTime.now()))} 👋',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 6),
                     Text(
                       context.tr('Your campus life,'),
                       style: Theme.of(context).textTheme.headlineLarge,
@@ -313,20 +319,15 @@ class _UniBotCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -24,
-            top: -18,
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 150,
-              color: AppColors.lime.withValues(alpha: .14),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.all(22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: Art('unibot', height: 110, float: true),
+                ),
                 const Text(
                   'UniBot',
                   style: TextStyle(

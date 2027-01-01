@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/art.dart';
 import '../../theme/widgets.dart';
 import '../orders/cart_controller.dart';
 import '../orders/cart_screen.dart';
@@ -177,17 +178,14 @@ class _Banner extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -18,
-            bottom: -22,
-            child: Icon(
-              Icons.shopping_basket_rounded,
-              size: 140,
-              color: AppColors.lime.withValues(alpha: .18),
-            ),
+          const Positioned(
+            right: 6,
+            top: 0,
+            bottom: 0,
+            child: Center(child: Art('basket', height: 96, float: true)),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 90, 18),
+            padding: const EdgeInsets.fromLTRB(20, 24, 130, 24),
             child: Text(
               context.tr('Shop from\nyour campus'),
               style: const TextStyle(
@@ -302,20 +300,7 @@ class ProductGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (products.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          children: [
-            const Icon(
-              Icons.shopping_basket_outlined,
-              size: 48,
-              color: AppColors.lime,
-            ),
-            const SizedBox(height: 12),
-            Text(context.tr('Nothing here yet.'), textAlign: TextAlign.center),
-          ],
-        ),
-      );
+      return EmptyState(context.tr('Nothing here yet.'));
     }
     return GridView.builder(
       shrinkWrap: true,
@@ -374,6 +359,29 @@ class _ProductCard extends StatelessWidget {
                     tag: 'product-${product.id}',
                     child: _ProductImage(product),
                   ),
+                  if (product.discount > 0)
+                    Positioned(
+                      left: 10,
+                      top: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: const ShapeDecoration(
+                          color: AppColors.peach,
+                          shape: StadiumBorder(),
+                        ),
+                        child: Text(
+                          '-${product.discount}%',
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     top: 4,
                     right: 4,
@@ -401,7 +409,7 @@ class _ProductCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Expanded(child: PriceText(product)),
+                      Expanded(child: PriceText(product, showPercent: false)),
                       if (market.cart case final cart?)
                         SizedBox.square(
                           dimension: 30,
@@ -497,10 +505,16 @@ class CartButton extends StatelessWidget {
 
 /// Shows the old price crossed out when the vendor gives a discount.
 class PriceText extends StatelessWidget {
-  const PriceText(this.product, {super.key, this.size = 14});
+  const PriceText(
+    this.product, {
+    super.key,
+    this.size = 14,
+    this.showPercent = true,
+  });
 
   final Product product;
   final double size;
+  final bool showPercent;
 
   @override
   Widget build(BuildContext context) {
@@ -521,10 +535,11 @@ class PriceText extends StatelessWidget {
                 decoration: TextDecoration.lineThrough,
               ),
             ),
-            TextSpan(
-              text: '  -${product.discount}%',
-              style: const TextStyle(fontSize: 12, color: AppColors.peach),
-            ),
+            if (showPercent)
+              TextSpan(
+                text: '  -${product.discount}%',
+                style: const TextStyle(fontSize: 12, color: AppColors.peach),
+              ),
           ],
         ],
       ),
