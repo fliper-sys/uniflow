@@ -75,7 +75,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
           children: [
             const Center(child: Motion(Anim.logoPop, height: 150, times: 2)),
             const SizedBox(height: 12),
-            Text(context.tr('UniFlow membership'), style: titles.headlineMedium),
+            Text(context.tr('uni+flow membership'), style: titles.headlineMedium),
             const SizedBox(height: 6),
             Text(_status, style: titles.bodyLarge),
             const SizedBox(height: 20),

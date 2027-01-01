@@ -15,11 +15,14 @@ class DeliveryZone {
 }
 
 class OrderLine {
-  const OrderLine(this.name, this.unitPrice, this.quantity);
+  const OrderLine(this.name, this.unitPrice, this.quantity, [this.productId]);
 
   final String name;
   final int unitPrice;
   final int quantity;
+
+  /// Null once the vendor has removed the product.
+  final String? productId;
 }
 
 class Order {
@@ -166,7 +169,7 @@ class SupabaseOrderRepository implements OrderRepository {
   Future<List<Order>> orders({String? shopId}) async {
     final rows = await _client
         .from('orders')
-        .select('*, order_items(name, unit_price, quantity)')
+        .select('*, order_items(product_id, name, unit_price, quantity)')
         .eq(shopId == null ? 'buyer_id' : 'vendor_id', shopId ?? _userId)
         .order('placed_at', ascending: false)
         .limit(100);
@@ -199,6 +202,7 @@ class SupabaseOrderRepository implements OrderRepository {
                 (item as Map<String, dynamic>)['name'] as String,
                 item['unit_price'] as int,
                 item['quantity'] as int,
+                item['product_id'] as String?,
               ),
           ],
         ),

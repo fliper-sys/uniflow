@@ -36,6 +36,15 @@ jobs:
         env:
           SCREENSHOTS: '1'
         run: flutter test --update-goldens test/screenshots_test.dart
+      # A few large pages of thumbnails, easier to look through on a phone.
+      - name: Combine screens
+        if: always()
+        continue-on-error: true
+        working-directory: app/test/screenshots
+        run: |
+          mkdir -p ../sheets
+          montage -label '%t' -pointsize 22 *.png -geometry 390x844+12+24 -tile 4x3 ../sheets/all-screens.png
+          mv ../sheets/* .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,3 +1,10 @@
+/// Still illustrations.
+abstract final class Pictures {
+  static const rocket = 'lib/assets/Businessman flies up with rocket.svg';
+  static const teamwork = 'lib/assets/Employee content.svg';
+  static const onTheRoad = 'lib/assets/Tourists on the road.svg';
+}
+
 /// Lottie animations, by what they are used for.
 abstract final class Anim {
   static const _team = 'lib/assets';

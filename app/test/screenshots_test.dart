@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:uniflow/presentation/auth/auth_screen.dart';
 import 'package:uniflow/presentation/enrolment/enrolment_repository.dart';
@@ -22,6 +23,24 @@ import 'package:uniflow/presentation/splash/splash_screen.dart';
 import 'package:uniflow/presentation/shop/shop_repository.dart';
 import 'package:uniflow/theme/app_theme.dart';
 import 'package:uniflow/theme/status_sheet.dart';
+import 'package:uniflow/presentation/airtime/airtime_screen.dart';
+import 'package:uniflow/presentation/enrolment/catalogue_repository.dart';
+import 'package:uniflow/presentation/enrolment/catalogue_screen.dart';
+import 'package:uniflow/presentation/enrolment/enrolment_screen.dart';
+import 'package:uniflow/presentation/enrolment/review_repository.dart';
+import 'package:uniflow/presentation/enrolment/review_screen.dart';
+import 'package:uniflow/presentation/orders/payment_screen.dart';
+import 'package:uniflow/presentation/orders/zones_screen.dart';
+import 'package:uniflow/presentation/papers/papers_repository.dart';
+import 'package:uniflow/presentation/papers/papers_screen.dart';
+import 'package:uniflow/presentation/shop/shop_screen.dart';
+import 'package:uniflow/presentation/subscription/subscription_repository.dart';
+import 'package:uniflow/presentation/subscription/subscription_screen.dart';
+import 'package:uniflow/presentation/tools/focus_screen.dart';
+import 'package:uniflow/presentation/tools/gpa_screen.dart';
+import 'package:uniflow/presentation/tools/planner_screen.dart';
+import 'package:uniflow/presentation/unibot/unibot_repository.dart';
+import 'package:uniflow/presentation/unibot/unibot_screen.dart';
 
 class _Market implements MarketRepository {
   static const _food = Vendor(id: 'v1', name: 'Demo Kitchen', whatsapp: '1');
@@ -106,6 +125,182 @@ class _Enrolments implements EnrolmentRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Broken implements MarketRepository, PapersRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      Future<Never>.error(StateError('offline'));
+
+  @override
+  Future<List<Product>> products() async => throw StateError('offline');
+
+  @override
+  Future<List<PastPaper>> papers() async => throw StateError('offline');
+}
+
+class _NoOrders extends _Orders {
+  @override
+  Future<List<Order>> orders({String? shopId}) async => const [];
+}
+
+class _ManyOrders extends _Orders {
+  Order _order(
+    String id,
+    String vendor,
+    String status, {
+    bool paid = false,
+    bool before = false,
+  }) => Order(
+    id: id,
+    vendorName: vendor,
+    zoneName: 'Within school',
+    etaHours: 2,
+    deliveryFee: 100,
+    itemsTotal: 900,
+    address: 'Hostel A',
+    phone: '080',
+    status: status,
+    placedAt: DateTime(2027, 1, 1, 9),
+    acceptedAt: status == 'placed' ? null : DateTime(2027, 1, 1, 9, 20),
+    closedAt: status == 'delivered' ? DateTime(2027, 1, 1, 11) : null,
+    payBefore: before,
+    paymentConfirmedAt: paid ? DateTime(2027, 1, 1, 11, 5) : null,
+    lines: const [OrderLine('Zobo', 300, 3, 'p3')],
+  );
+
+  @override
+  Future<List<Order>> orders({String? shopId}) async => [
+    _order('a1b2c3d4', 'Demo Kitchen', 'placed', before: true),
+    _order('b2c3d4e5', 'Demo Gadgets', 'on_the_way'),
+    _order('c3d4e5f6', 'Demo Books', 'delivered', paid: true),
+    _order('d4e5f6a7', 'Demo Kitchen', 'cancelled'),
+  ];
+
+  @override
+  Future<List<DeliveryZone>> zones(String vendorId) async => const [
+    DeliveryZone(id: 'z1', name: 'Within school', fee: 100, etaHours: 2),
+  ];
+
+  @override
+  Future<(String, String?)> paymentSettings(String vendorId) async =>
+      ('both', 'Demo Bank · 0000000000 · Demo Kitchen');
+}
+
+class _Shop extends _Shops {
+  _Shop(this.status);
+
+  /// null means the student has not applied.
+  final String? status;
+
+  @override
+  Future<Shop?> myShop() async => status == null
+      ? null
+      : Shop(
+          id: 'v1',
+          name: 'Demo Kitchen',
+          status: status!,
+          live: status == 'approved',
+          trialEndsAt: DateTime(2027, 1, 15),
+        );
+
+  @override
+  Future<List<Option>> institutions() async => const [
+    Option('i1', 'Demo institution'),
+  ];
+
+  @override
+  Future<List<ShopProduct>> products(String shopId) async => const [
+    ShopProduct(id: 'p1', name: 'Small chops', category: 'Food', price: 1200),
+  ];
+
+  @override
+  Future<List<Shop>> pendingShops() async => const [
+    Shop(id: 'v3', name: 'Demo Tailor', status: 'pending', bio: 'Sewing'),
+  ];
+}
+
+class _Papers implements PapersRepository {
+  _Papers([this.empty = false]);
+
+  final bool empty;
+
+  @override
+  Future<List<PastPaper>> papers() async => empty
+      ? const []
+      : const [
+          PastPaper(
+            id: 'q1',
+            courseCode: 'DEM 101',
+            courseTitle: 'Sample course',
+            year: 2025,
+            hasText: true,
+          ),
+        ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Subscription implements SubscriptionRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Enrolment extends _Enrolments {
+  _Enrolment({this.current, this.published = true});
+
+  final Enrolment? current;
+  final bool published;
+
+  @override
+  Future<Enrolment?> currentEnrolment() async => current;
+
+  @override
+  Future<List<Option>> institutions() async => const [
+    Option('i1', 'Demo institution'),
+  ];
+
+  @override
+  Future<Catalogue> catalogue(String institutionId) async => Catalogue(
+    departments: const [],
+    programmes: published ? const [Programme('p1', 'Sample programme')] : const [],
+  );
+}
+
+class _Review implements ReviewRepository {
+  @override
+  Future<bool> isAdmin() async => true;
+
+  @override
+  Future<List<PendingRequest>> pending() async => const [
+    PendingRequest(
+      id: 'r1',
+      studentName: 'Demo Student',
+      programmeName: 'Sample programme',
+    ),
+  ];
+
+  @override
+  Future<void> review(String id, {required bool approve}) async {}
+}
+
+class _Catalogue implements CatalogueRepository {
+  @override
+  Future<AdminCatalogue> load(String institutionId) async =>
+      const AdminCatalogue(
+        categories: [Option('c1', 'Diploma')],
+        departments: [Option('d1', 'Sample department')],
+        programmes: [],
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Bot implements UniBotRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> _loadFonts() async {
   final dir =
       '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
@@ -122,7 +317,22 @@ Future<void> _loadFonts() async {
       .load();
 }
 
+final _unpaid = Order(
+  id: '1a2b3c4d',
+  vendorName: 'Demo Kitchen',
+  zoneName: 'Within school',
+  etaHours: 2,
+  deliveryFee: 100,
+  itemsTotal: 900,
+  address: 'Hostel A',
+  phone: '080',
+  status: 'placed',
+  placedAt: DateTime(2027, 1, 1, 9),
+  lines: const [OrderLine('Zobo', 300, 3)],
+);
+
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   final skip = Platform.environment['SCREENSHOTS'] != '1';
 
   // [hold] stops the clock part way, for screens that move on by themselves.
@@ -132,6 +342,7 @@ void main() {
     ThemeData? theme,
     String? tap,
     Duration? hold,
+    int times = 1,
   }) {
     testWidgets(name, (tester) async {
       await tester.runAsync(_loadFonts);
@@ -167,14 +378,18 @@ void main() {
         await settle();
       }
       if (tap != null) {
-        await tester.ensureVisible(find.text(tap).first);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(tap).first);
-        // A sheet still working never settles, so step through it instead.
-        for (var i = 0; i < 8; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
+        for (var n = 0; n < times; n++) {
+          var target = find.text(tap);
+          if (target.evaluate().isEmpty) target = find.byTooltip(tap);
+          await tester.ensureVisible(target.first);
+          await tester.pumpAndSettle();
+          await tester.tap(target.first);
+          // A sheet still working never settles, so step through it instead.
+          for (var i = 0; i < 8; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          if (!name.endsWith('working')) await settle();
         }
-        if (!name.endsWith('working')) await settle();
       }
       await expectLater(
         find.byType(MaterialApp),
@@ -266,4 +481,94 @@ void main() {
   shot('sheet_failure', sheet(() async => throw StateError('no')), tap: 'Go');
   shot('community', shell, tap: 'Community');
   shot('welcome_dark', const AuthScreen(backendReady: true), theme: AppTheme.dark);
+
+  CartController fullCart() {
+    final cart = CartController(_ManyOrders(), catalog: _Market());
+    cart.add(
+      const Product(
+        id: 'p1',
+        name: 'Small chops',
+        category: 'Food',
+        price: 1200,
+        discount: 10,
+        vendor: Vendor(id: 'v1', name: 'Demo Kitchen'),
+      ),
+    );
+    return cart;
+  }
+
+  Widget page(Widget body) => Scaffold(appBar: AppBar(), body: body);
+  Widget productPages() => MarketScreen(
+    repository: _Market(),
+    cart: CartController(_Orders()),
+  );
+
+  shot('onboarding_3', OnboardingScreen(onDone: () {}), tap: 'Next', times: 2);
+  shot('sign_up', const AuthScreen(backendReady: true),
+      tap: 'New to uni+flow? Create an account');
+  shot('discover_light_theme', shell, theme: AppTheme.light, tap: 'Discover');
+  shot('cart', CartScreen(cart: fullCart()));
+  shot('orders_many', OrdersScreen(repository: _ManyOrders(), cart: fullCart()));
+  shot('orders_many_dark',
+      OrdersScreen(repository: _ManyOrders(), cart: fullCart()),
+      theme: AppTheme.dark);
+  shot('orders_empty',
+      OrdersScreen(repository: _NoOrders(), cart: CartController(_NoOrders())));
+  shot('order_open', OrdersScreen(repository: _Orders()), tap: 'Details');
+  shot('shop_orders', OrdersScreen(repository: _ManyOrders(), shopId: 'v1'));
+  shot('receipt_unpaid',
+      ReceiptScreen(order: _unpaid), theme: AppTheme.dark);
+  shot('market_error', page(MarketScreen(repository: _Broken())));
+  shot('favorites', productPages(), tap: 'Favorites');
+  shot('shop_apply', MyShopScreen(repository: _Shop(null)));
+  shot('shop_pending', MyShopScreen(repository: _Shop('pending')));
+  shot('shop_open', MyShopScreen(repository: _Shop('approved')));
+  shot('shop_applications', ShopApplicationsScreen(repository: _Shop(null)));
+  shot('zones', ZonesScreen(repository: _ManyOrders(), shopId: 'v1'));
+  shot('payment_settings',
+      PaymentScreen(repository: _ManyOrders(), shopId: 'v1'));
+  shot(
+    'membership',
+    page(
+      SubscriptionView(
+        repository: _Subscription(),
+        access: Access(hasAccess: false, trialEndsAt: DateTime(2026)),
+        onRefresh: () async {},
+      ),
+    ),
+  );
+  shot('enrolment_form', EnrolmentScreen(repository: _Enrolment()));
+  shot('enrolment_pending', EnrolmentScreen(
+    repository: _Enrolment(
+      current: const Enrolment(
+        programmeName: 'Sample programme',
+        status: 'pending',
+      ),
+    ),
+  ));
+  shot('enrolment_empty',
+      EnrolmentScreen(repository: _Enrolment(published: false)));
+  shot('review_requests', ReviewScreen(repository: _Review()));
+  shot('catalogue', CatalogueScreen(
+    repository: _Catalogue(),
+    institution: const Option('i1', 'Demo institution'),
+  ));
+  shot('papers', PapersScreen(repository: _Papers()));
+  shot('papers_empty', PapersScreen(repository: _Papers(true)));
+  shot('papers_error', PapersScreen(repository: _Broken()));
+  shot('airtime', const AirtimeScreen());
+  shot('unibot_empty', page(UniBotScreen(repository: _Bot(), history: [])));
+  shot('unibot_chat', page(UniBotScreen(
+    repository: _Bot(),
+    history: [
+      const ChatMessage('Explain photosynthesis', fromUser: true),
+      const ChatMessage(
+        'Plants use light to turn water and carbon dioxide into food.',
+        fromUser: false,
+      ),
+    ],
+  )));
+  shot('planner_empty', const PlannerScreen());
+  shot('gpa', const GpaScreen());
+  shot('focus_timer', const FocusScreen());
 }
