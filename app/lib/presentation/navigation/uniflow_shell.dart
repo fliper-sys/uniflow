@@ -343,11 +343,12 @@ class _ProfileViewState extends State<_ProfileView> {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -360,10 +361,46 @@ class _ProfileViewState extends State<_ProfileView> {
                 context.tr('Account and device settings'),
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+              SoftCard(
+                child: Row(
+                  children: [
+                    const IconBubble(Icons.person_outline_rounded, size: 52),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('Signed in with email'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            widget.email ?? '',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              SoftCard(
+                color: Theme.of(context).colorScheme.surface,
+                padding: const EdgeInsets.all(14),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    children: [
               ValueListenableBuilder<ThemeMode>(
                 valueListenable: ThemeController.mode,
                 builder: (context, mode, _) => SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
                   segments: [
                     ButtonSegment(value: ThemeMode.system, label: Text(context.tr('Auto'))),
                     ButtonSegment(value: ThemeMode.light, label: Text(context.tr('Light'))),
@@ -378,6 +415,7 @@ class _ProfileViewState extends State<_ProfileView> {
               ValueListenableBuilder<String>(
                 valueListenable: LanguageController.language,
                 builder: (context, language, _) => SegmentedButton<String>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(value: 'en', label: Text('English')),
                     ButtonSegment(value: 'ha', label: Text('Hausa')),
@@ -387,46 +425,8 @@ class _ProfileViewState extends State<_ProfileView> {
                       LanguageController.set(value.first),
                 ),
               ),
-              const SizedBox(height: 16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  border: Border.all(color: Theme.of(context).colorScheme.outline),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                      child: Icon(
-                        Icons.person_outline_rounded,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('Signed in with email'),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            widget.email ?? '',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -494,7 +494,7 @@ class _ProfileViewState extends State<_ProfileView> {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,10 +528,13 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               ),
               const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _signOut,
-                icon: const Icon(Icons.logout_rounded),
-                label: Text(context.tr('Sign out')),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _signOut,
+                  icon: const Icon(Icons.logout_rounded),
+                  label: Text(context.tr('Sign out')),
+                ),
               ),
             ],
           ),

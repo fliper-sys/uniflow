@@ -104,7 +104,18 @@ class _MarketScreenState extends State<MarketScreen> {
           onChanged: (value) => setState(() => _query = value),
           decoration: InputDecoration(
             hintText: context.tr('Search products'),
-            prefixIcon: Icon(Icons.search_rounded),
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: IconButton(
+              tooltip: context.tr('Low price first'),
+              isSelected: _cheapestFirst,
+              icon: const Icon(Icons.swap_vert_rounded),
+              selectedIcon: const Icon(
+                Icons.swap_vert_circle_rounded,
+                color: AppColors.lime,
+              ),
+              onPressed: () =>
+                  setState(() => _cheapestFirst = !_cheapestFirst),
+            ),
           ),
         ),
         if (vendors.isNotEmpty) ...[
@@ -115,7 +126,7 @@ class _MarketScreenState extends State<MarketScreen> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 96,
+            height: 84,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -132,24 +143,10 @@ class _MarketScreenState extends State<MarketScreen> {
           ),
         ],
         const SizedBox(height: 16),
-        Text(
-          context.tr('Categories'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
         CategoryBar(
           products: all,
           selected: _category,
           onSelected: (category) => setState(() => _category = category),
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilterChip(
-            label: Text(context.tr('Low price first')),
-            selected: _cheapestFirst,
-            onSelected: (value) => setState(() => _cheapestFirst = value),
-          ),
         ),
         const SizedBox(height: 16),
         Text(
@@ -190,12 +187,12 @@ class _Banner extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 26, 90, 26),
+            padding: const EdgeInsets.fromLTRB(20, 18, 90, 18),
             child: Text(
               context.tr('Shop from\nyour campus'),
               style: const TextStyle(
                 color: AppColors.lime,
-                fontSize: 26,
+                fontSize: 22,
                 fontWeight: FontWeight.w800,
                 height: 1.15,
               ),
@@ -225,7 +222,7 @@ class _ShopBubble extends StatelessWidget {
           child: Column(
             children: [
               CircleAvatar(
-                radius: 28,
+                radius: 24,
                 backgroundColor: AppColors.moss,
                 child: Text(
                   vendor.name.characters.take(1).toString().toUpperCase(),
@@ -375,7 +372,7 @@ class _ProductCard extends StatelessWidget {
                 children: [
                   Hero(
                     tag: 'product-${product.id}',
-                    child: _ProductImage(product.imageUrl),
+                    child: _ProductImage(product),
                   ),
                   Positioned(
                     top: 4,
@@ -440,17 +437,33 @@ class _ProductCard extends StatelessWidget {
 }
 
 class _ProductImage extends StatelessWidget {
-  const _ProductImage(this.url);
+  const _ProductImage(this.product);
 
-  final String? url;
+  final Product product;
+
+  /// A picture for products without a photo, guessed from the category.
+  IconData get _icon {
+    final category = product.category.toLowerCase();
+    bool has(List<String> words) => words.any(category.contains);
+    if (has(['food', 'snack', 'drink'])) return Icons.restaurant_rounded;
+    if (has(['electronic', 'phone', 'gadget'])) return Icons.devices_rounded;
+    if (has(['book', 'stationery'])) return Icons.menu_book_rounded;
+    if (has(['fashion', 'cloth', 'wear'])) return Icons.checkroom_rounded;
+    return Icons.shopping_bag_outlined;
+  }
 
   @override
   Widget build(BuildContext context) {
-    const placeholder = ColoredBox(
-      color: AppColors.moss,
-      child: Icon(Icons.shopping_bag_outlined, size: 40, color: AppColors.lime),
+    final placeholder = DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          radius: .9,
+          colors: [Color(0xFF55703A), AppColors.nightCard],
+        ),
+      ),
+      child: Center(child: Icon(_icon, size: 52, color: AppColors.lime)),
     );
-    final address = url;
+    final address = product.imageUrl;
     if (address == null) return placeholder;
     return Image.network(
       address,
@@ -660,7 +673,7 @@ class ProductScreen extends StatelessWidget {
                     aspectRatio: .95,
                     child: Hero(
                       tag: 'product-${product.id}',
-                      child: _ProductImage(product.imageUrl),
+                      child: _ProductImage(product),
                     ),
                   ),
                   // The details panel rides up over the photo.

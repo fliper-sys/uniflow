@@ -6,11 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:uniflow/presentation/enrolment/enrolment_repository.dart';
 import 'package:uniflow/presentation/market/market_repository.dart';
 import 'package:uniflow/presentation/market/market_screen.dart';
 import 'package:uniflow/presentation/navigation/uniflow_shell.dart';
+import 'package:uniflow/presentation/orders/cart_controller.dart';
 import 'package:uniflow/presentation/orders/order_repository.dart';
 import 'package:uniflow/presentation/orders/orders_screen.dart';
+import 'package:uniflow/presentation/shop/shop_repository.dart';
 import 'package:uniflow/theme/app_theme.dart';
 
 class _Market implements MarketRepository {
@@ -78,6 +81,19 @@ class _Orders implements OrderRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Shops implements ShopRepository {
+  @override
+  Future<bool> isAdmin() async => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Enrolments implements EnrolmentRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> _loadFonts() async {
   final dir =
       '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
@@ -112,6 +128,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       if (tap != null) {
+        await tester.ensureVisible(find.text(tap).first);
+        await tester.pumpAndSettle();
         await tester.tap(find.text(tap).first);
         await tester.pumpAndSettle();
       }
@@ -129,12 +147,22 @@ void main() {
   );
   shot('home_light', shell);
   shot('home_dark', shell, theme: AppTheme.dark);
-  shot('profile', shell, tap: 'Profile');
-  shot('market', Scaffold(body: MarketScreen(repository: _Market())));
   shot(
-    'product',
-    Scaffold(body: MarketScreen(repository: _Market())),
-    tap: 'Small chops',
+    'profile',
+    UniFlowShell(
+      email: 'student@example.test',
+      onSignOut: () async {},
+      onEnableNotifications: () async => false,
+      orders: _Orders(),
+      shops: _Shops(),
+      enrolments: _Enrolments(),
+    ),
+    tap: 'Profile',
   );
+  Widget market() => Scaffold(
+    body: MarketScreen(repository: _Market(), cart: CartController(_Orders())),
+  );
+  shot('market', market());
+  shot('product', market(), tap: 'Small chops');
   shot('orders', OrdersScreen(repository: _Orders()));
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
@@ -26,6 +27,10 @@ ChipThemeData _chips({
     (states) => states.contains(WidgetState.selected) ? on : off,
   ),
   labelStyle: TextStyle(
+    // A chip label style replaces the inherited one, so name the font.
+    fontFamily: Typography.material2021(
+      platform: defaultTargetPlatform,
+    ).black.labelLarge?.fontFamily,
     fontSize: 12,
     fontWeight: FontWeight.w600,
     color: WidgetStateColor.resolveWith(

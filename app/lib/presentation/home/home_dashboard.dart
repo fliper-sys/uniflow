@@ -157,14 +157,9 @@ class HomeDashboard extends StatelessWidget {
   Widget _shortcuts(BuildContext context) {
     final tiles = [
       ActionTile(
-        icon: Icons.auto_awesome_rounded,
-        label: 'UniBot',
-        selected: true,
-        onTap: () => onNavigate(2),
-      ),
-      ActionTile(
         icon: Icons.storefront_outlined,
         label: context.tr('Market'),
+        selected: true,
         onTap: () => onNavigate(1),
       ),
       if (onPapers case final open?)
@@ -332,7 +327,6 @@ class _UniBotCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 40),
                 const Text(
                   'UniBot',
                   style: TextStyle(
@@ -447,6 +441,7 @@ class _ModuleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SoftCard(
       onTap: onTap,
       color: tall ? null : colors.surface,
@@ -463,12 +458,20 @@ class _ModuleCard extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: tall ? colors.surface : module.tint,
+                color: dark
+                    ? AppColors.moss
+                    : tall
+                    ? colors.surface
+                    : module.tint,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 module.icon,
-                color: tall ? colors.primary : AppColors.night,
+                color: dark
+                    ? AppColors.lime
+                    : tall
+                    ? colors.primary
+                    : AppColors.night,
                 size: 20,
               ),
             ),

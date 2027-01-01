@@ -290,24 +290,35 @@ class OrderTimeline extends StatelessWidget {
           ),
           const SizedBox(height: 14),
         ],
-        for (final (label, reached, time) in steps)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Icon(
-                  reached
-                      ? Icons.check_circle_rounded
-                      : Icons.circle_outlined,
-                  size: 20,
-                  color: reached ? colors.primary : colors.outline,
+        for (final (index, (label, reached, time)) in steps.indexed) ...[
+          Row(
+            children: [
+              Icon(
+                reached ? Icons.check_circle_rounded : Icons.circle_outlined,
+                size: 20,
+                color: reached ? colors.primary : colors.outline,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  context.tr(label),
+                  style: reached
+                      ? Theme.of(context).textTheme.titleMedium
+                      : null,
                 ),
-                const SizedBox(width: 10),
-                Expanded(child: Text(context.tr(label))),
-                if (time != null) Text(_when(time)),
-              ],
-            ),
+              ),
+              if (time != null) Text(_when(time)),
+            ],
           ),
+          // The line joining one step to the next.
+          if (index < steps.length - 1)
+            Container(
+              width: 2,
+              height: 12,
+              margin: const EdgeInsets.only(left: 9, top: 2, bottom: 2),
+              color: steps[index + 1].$2 ? colors.primary : colors.outline,
+            ),
+        ],
       ],
     );
   }
