@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/art.dart';
 import '../../theme/theme_controller.dart';
 import '../../theme/widgets.dart';
 import '../airtime/airtime_screen.dart';
@@ -363,9 +364,14 @@ class _ProfileViewState extends State<_ProfileView> {
               ),
               const SizedBox(height: 20),
               SoftCard(
-                child: Row(
-                  children: [
-                    const IconBubble(Icons.person_outline_rounded, size: 52),
+                padding: EdgeInsets.zero,
+                child: BrandTrace(
+                  opacity: .14,
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Row(
+                      children: [
+                        const IconBubble(Icons.person_outline_rounded, size: 52),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -386,7 +392,9 @@ class _ProfileViewState extends State<_ProfileView> {
                         ],
                       ),
                     ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -686,23 +694,7 @@ class _Wordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: AppColors.green,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          alignment: Alignment.center,
-          child: const Text(
-            'U',
-            style: TextStyle(
-              color: AppColors.white,
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
+        const BrandLogo(),
         const SizedBox(width: 10),
         Text(
           'uniflow',

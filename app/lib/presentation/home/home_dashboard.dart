@@ -251,23 +251,7 @@ class _TopBar extends StatelessWidget {
     return Row(
       children: [
         if (!isWide) ...[
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.green,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'U',
-              style: TextStyle(
-                color: AppColors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
+          const BrandLogo(),
           const SizedBox(width: 10),
           Text(
             'uniflow',

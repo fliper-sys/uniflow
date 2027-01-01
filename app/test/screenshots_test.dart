@@ -135,9 +135,12 @@ void main() {
       );
       // Illustrations and animations load from disk in real time.
       Future<void> settle() async {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 500)),
-        );
+        await tester.runAsync(() async {
+          for (final element in find.byType(Image).evaluate()) {
+            await precacheImage((element.widget as Image).image, element);
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        });
         await tester.pumpAndSettle();
       }
 

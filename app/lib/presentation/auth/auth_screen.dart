@@ -162,7 +162,8 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 760;
     return Scaffold(
-      body: SafeArea(
+      body: BrandTrace(
+        child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
@@ -193,13 +194,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     ],
                   ),
                   SizedBox(height: isWide ? 32 : 20),
-                  // Only on sign-in: the registration form is already long.
-                  if (!_isRegistering) ...[
-                    const Center(
-                      child: Art('welcome', height: 190, float: true),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
+                  // Shorter on sign-up, where the form is long.
+                  TrademarkBanner(height: _isRegistering ? 120 : 210),
+                  const SizedBox(height: 20),
                   Text(
                     _isRegistering ? context.tr('Make UniFlow yours.') : context.tr('Welcome back.'),
                     style: Theme.of(context).textTheme.headlineMedium,
@@ -394,6 +391,7 @@ class _AuthScreenState extends State<AuthScreen> {
         prefixIcon: Icon(icon, size: 20),
         suffixIcon: suffix,
       ),
+    ),
     );
   }
 }
@@ -465,23 +463,7 @@ class _AuthWordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.green,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Text(
-            'U',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 20,
-            ),
-          ),
-        ),
+        const BrandLogo(),
         const SizedBox(width: 10),
         Text(
           'uniflow',

@@ -140,3 +140,70 @@ String greetingFor(DateTime now) => switch (now.hour) {
   < 17 => 'Good afternoon',
   _ => 'Good evening',
 };
+
+/// The UniFlow app mark.
+class BrandLogo extends StatelessWidget {
+  const BrandLogo({super.key, this.size = 36});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/brand/logo.png',
+    width: size,
+    height: size,
+    semanticLabel: 'UniFlow',
+  );
+}
+
+/// The UniFlow artwork, cropped to the wordmark.
+class TrademarkBanner extends StatelessWidget {
+  const TrademarkBanner({super.key, this.height = 190});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(28),
+    child: Image.asset(
+      'assets/brand/trademark.jpg',
+      height: height,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      semanticLabel: 'UniFlow',
+    ),
+  );
+}
+
+/// The brand pattern, very faint, behind [child].
+class BrandTrace extends StatelessWidget {
+  const BrandTrace({super.key, required this.child, this.opacity = .07});
+
+  final Widget child;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: Image.asset(
+                'assets/brand/pattern.png',
+                repeat: ImageRepeat.repeat,
+                alignment: Alignment.topLeft,
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: opacity),
+                colorBlendMode: BlendMode.srcIn,
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
