@@ -58,7 +58,7 @@ class _MarketScreenState extends State<MarketScreen> {
     final all = _market.products;
     if (_market.failed) {
       return Center(
-        child: FilledButton.icon(
+        child: FilledButton(
           onPressed: _market.load,
           child: Text(context.tr('Try again')),
         ),
@@ -634,7 +634,7 @@ class ProductScreen extends StatelessWidget {
           if (market.cart case final cart?) ...[
             Expanded(
               child: Builder(
-                builder: (context) => FilledButton(
+                builder: (context) => FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.lime,
                     foregroundColor: AppColors.night,
