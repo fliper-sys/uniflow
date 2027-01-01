@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import 'auth_repository.dart';
 
@@ -169,17 +170,37 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _AuthWordmark(),
+                  Row(
+                    children: [
+                      const _AuthWordmark(),
+                      const Spacer(),
+                      SizedBox(
+                        height: 36,
+                        child: TextButton(
+                          onPressed: () => LanguageController.set(
+                            LanguageController.language.value == 'ha'
+                                ? 'en'
+                                : 'ha',
+                          ),
+                          child: Text(
+                            LanguageController.language.value == 'ha'
+                                ? 'English'
+                                : 'Hausa',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   SizedBox(height: isWide ? 48 : 36),
                   Text(
-                    _isRegistering ? 'Make UniFlow yours.' : 'Welcome back.',
+                    _isRegistering ? context.tr('Make UniFlow yours.') : context.tr('Welcome back.'),
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     _isRegistering
-                        ? 'Create an account to start building your campus space.'
-                        : 'Sign in to pick up where campus life left off.',
+                        ? context.tr('Create an account to start building your campus space.')
+                        : context.tr('Sign in to pick up where campus life left off.'),
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 23),
@@ -188,7 +209,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(height: 18),
                   ],
                   if (_notice != null) ...[
-                    _MessageBanner(message: _notice!, isError: _noticeIsError),
+                    _MessageBanner(message: context.tr(_notice!), isError: _noticeIsError),
                     const SizedBox(height: 16),
                   ],
                   Form(
@@ -199,18 +220,18 @@ class _AuthScreenState extends State<AuthScreen> {
                         if (_isRegistering) ...[
                           _field(
                             controller: _name,
-                            label: 'Full name',
+                            label: context.tr('Full name'),
                             icon: Icons.person_outline_rounded,
                             textCapitalization: TextCapitalization.words,
                             validator: (value) =>
                                 (value == null || value.trim().length < 2)
-                                ? 'Enter your name.'
+                                ? context.tr('Enter your name.')
                                 : null,
                           ),
                           const SizedBox(height: 14),
                           _field(
                             controller: _phone,
-                            label: 'Phone number (optional)',
+                            label: context.tr('Phone number (optional)'),
                             icon: Icons.phone_outlined,
                             keyboardType: TextInputType.phone,
                           ),
@@ -218,7 +239,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ],
                         _field(
                           controller: _email,
-                          label: 'Email address',
+                          label: context.tr('Email address'),
                           icon: Icons.mail_outline_rounded,
                           keyboardType: TextInputType.emailAddress,
                           validator: (value) {
@@ -227,19 +248,19 @@ class _AuthScreenState extends State<AuthScreen> {
                                   r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
                                 ).hasMatch(email)
                                 ? null
-                                : 'Enter a valid email address.';
+                                : context.tr('Enter a valid email address.');
                           },
                         ),
                         const SizedBox(height: 14),
                         _field(
                           controller: _password,
-                          label: 'Password',
+                          label: context.tr('Password'),
                           icon: Icons.lock_outline_rounded,
                           obscureText: _obscurePassword,
                           suffix: IconButton(
                             tooltip: _obscurePassword
-                                ? 'Show password'
-                                : 'Hide password',
+                                ? context.tr('Show password')
+                                : context.tr('Hide password'),
                             onPressed: () => setState(
                               () => _obscurePassword = !_obscurePassword,
                             ),
@@ -250,7 +271,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ),
                           validator: (value) => (value ?? '').length < 8
-                              ? 'Use at least 8 characters.'
+                              ? context.tr('Use at least 8 characters.')
                               : null,
                         ),
                         if (!_isRegistering) ...[
@@ -258,18 +279,18 @@ class _AuthScreenState extends State<AuthScreen> {
                             alignment: Alignment.centerRight,
                             child: TextButton(
                               onPressed: _isBusy ? null : _resetPassword,
-                              child: const Text('Forgot password?'),
+                              child: Text(context.tr('Forgot password?')),
                             ),
                           ),
                         ] else ...[
                           const SizedBox(height: 14),
                           _field(
                             controller: _confirmPassword,
-                            label: 'Confirm password',
+                            label: context.tr('Confirm password'),
                             icon: Icons.lock_outline_rounded,
                             obscureText: _obscurePassword,
                             validator: (value) => value != _password.text
-                                ? 'Passwords do not match.'
+                                ? context.tr('Passwords do not match.')
                                 : null,
                           ),
                           const SizedBox(height: 13),
@@ -282,10 +303,10 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ),
                             contentPadding: EdgeInsets.zero,
                             controlAffinity: ListTileControlAffinity.leading,
-                            title: const Text(
-                              'I agree to create this account and receive an email to verify my address.',
+                            title: Text(
+                              context.tr('I agree to create this account and receive an email to verify my address.'),
                               style: TextStyle(
-                                color: AppColors.ink,
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: 13,
                                 height: 1.4,
                               ),
@@ -309,8 +330,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                   )
                                 : Text(
                                     _isRegistering
-                                        ? 'Create account'
-                                        : 'Sign in',
+                                        ? context.tr('Create account')
+                                        : context.tr('Sign in'),
                                   ),
                           ),
                         ),
@@ -325,8 +346,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                   }),
                             child: Text(
                               _isRegistering
-                                  ? 'Already have an account? Sign in'
-                                  : 'New to UniFlow? Create an account',
+                                  ? context.tr('Already have an account? Sign in')
+                                  : context.tr('New to UniFlow? Create an account'),
                             ),
                           ),
                         ),
@@ -410,12 +431,14 @@ class _MessageBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isError ? const Color(0xFF9C3D38) : AppColors.green;
+    final color = isError
+        ? const Color(0xFF9C3D38)
+        : Theme.of(context).colorScheme.onSurface;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: isError ? const Color(0xFFFFEEEC) : AppColors.softGreen,
+        color: isError ? const Color(0xFFFFEEEC) : Theme.of(context).colorScheme.secondaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -452,10 +475,10 @@ class _AuthWordmark extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        const Text(
+        Text(
           'uniflow',
           style: TextStyle(
-            color: AppColors.ink,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w800,
             fontSize: 22,
             letterSpacing: -0.8,

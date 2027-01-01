@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 
 class HomeDashboard extends StatelessWidget {
-  const HomeDashboard({super.key, required this.onNavigate});
+  const HomeDashboard({
+    super.key,
+    required this.onNavigate,
+    this.onAirtime,
+    this.onPapers,
+  });
 
   final ValueChanged<int> onNavigate;
+  final VoidCallback? onAirtime;
+  final VoidCallback? onPapers;
 
   static const _modules = <_CampusModule>[
     _CampusModule(
@@ -91,21 +99,40 @@ class HomeDashboard extends StatelessWidget {
                     _TopBar(onNavigate: onNavigate, isWide: isWide),
                     const SizedBox(height: 36),
                     Text(
-                      'Your campus life,',
+                      context.tr('Your campus life,'),
                       style: Theme.of(context).textTheme.headlineLarge,
                     ),
                     Text(
-                      'in one flow.',
+                      context.tr('in one flow.'),
                       style: Theme.of(context).textTheme.headlineLarge
-                          ?.copyWith(color: AppColors.green),
+                          ?.copyWith(color: Theme.of(context).colorScheme.primary),
                     ),
                     const SizedBox(height: 12),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 540),
                       child: Text(
-                        'A place to learn, connect and find the next thing that moves you forward.',
+                        context.tr('A place to learn, connect and find the next thing that moves you forward.'),
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
+                    ),
+                    const SizedBox(height: 20),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        if (onAirtime != null)
+                          FilledButton.icon(
+                            onPressed: onAirtime,
+                            icon: const Icon(Icons.phone_android_rounded),
+                            label: Text(context.tr('Airtime & data')),
+                          ),
+                        if (onPapers != null)
+                          OutlinedButton.icon(
+                            onPressed: onPapers,
+                            icon: const Icon(Icons.description_outlined),
+                            label: Text(context.tr('Past questions')),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 28),
                     if (isWide)
@@ -178,9 +205,9 @@ class HomeDashboard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        Text(context.tr(title), style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 4),
-        Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+        Text(context.tr(subtitle), style: Theme.of(context).textTheme.bodyMedium),
       ],
     );
   }
@@ -215,10 +242,10 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Text(
+          Text(
             'uniflow',
             style: TextStyle(
-              color: AppColors.ink,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 21,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.8,
@@ -230,15 +257,15 @@ class _TopBar extends StatelessWidget {
           TextButton.icon(
             onPressed: () => onNavigate(4),
             icon: const Icon(Icons.person_outline_rounded, size: 19),
-            label: const Text('Set up profile'),
+            label: Text(context.tr('Set up profile')),
           )
         else
           IconButton(
-            tooltip: 'Set up profile',
+            tooltip: context.tr('Set up profile'),
             onPressed: () => onNavigate(4),
-            icon: const Icon(
+            icon: Icon(
               Icons.account_circle_outlined,
-              color: AppColors.ink,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 27,
             ),
           ),
@@ -293,7 +320,7 @@ class _UniBotCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      'A study question, a plan, or something you want to find?',
+                      context.tr('A study question, a plan, or something you want to find?'),
                       style: TextStyle(
                         color: AppColors.white.withValues(alpha: .76),
                         fontSize: 13,
@@ -362,7 +389,7 @@ class _ModuleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(15),
       child: InkWell(
         onTap: onTap,
@@ -380,24 +407,24 @@ class _ModuleCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
-                child: Icon(module.icon, color: AppColors.ink, size: 19),
+                child: Icon(module.icon, color: AppColors.night, size: 19),
               ),
               const Spacer(),
               Text(
                 module.name,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                module.description,
+                context.tr(module.description),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.muted,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 11,
                   height: 1.35,
                 ),
@@ -420,22 +447,22 @@ class _ProfileSetupCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border.all(color: AppColors.line),
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.school_outlined, size: 24, color: AppColors.green),
+          Icon(Icons.school_outlined, size: 24, color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 15),
           Text(
-            'Tell UniFlow where you study',
+            context.tr('Tell UniFlow where you study'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 7),
           Text(
-            'Choose your institution and programme to shape the spaces and updates you see.',
+            context.tr('Choose your institution and programme to shape the spaces and updates you see.'),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 15),
@@ -443,7 +470,7 @@ class _ProfileSetupCard extends StatelessWidget {
             width: double.infinity,
             child: FilledButton(
               onPressed: onTap,
-              child: const Text('Set up profile'),
+              child: Text(context.tr('Set up profile')),
             ),
           ),
         ],
@@ -460,23 +487,23 @@ class _PilotNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: AppColors.softGreen,
+        color: Theme.of(context).colorScheme.secondaryContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.info_outline_rounded,
             size: 19,
-            color: AppColors.green,
+            color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'UniFlow is an independent student platform. Institutional participation and catalogue details must be confirmed before launch.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.ink,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 12,
               ),
             ),

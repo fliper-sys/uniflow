@@ -37,3 +37,40 @@ Apply SQL files in `supabase/migrations` to a new Supabase project using the Sup
 ## Current scope
 
 The Flutter app includes email/password sign-in, account creation with email confirmation, password-reset email requests, an auth gate, an auth-user-to-profile database trigger, and private device-token storage policies. Firebase is not an authentication provider: it is an optional push transport, disabled until a UniFlow-specific Firebase app is configured. The institution/programme selection, catalogue CRUD, student verification review, module workflows, UniBot server-side integration, and administration remain to be built. Apply migration `202612280003_auth_and_device_tokens.sql` along with the earlier migrations. See `docs/architecture/decisions.md` for product guardrails.
+
+## Membership payments (Paystack)
+
+Students get 14 days free, then pay NGN 1,200 for 6 months or NGN 2,400 for 12.
+
+```sh
+supabase secrets set PAYSTACK_SECRET_KEY=your_test_key
+supabase functions deploy paystack-checkout
+supabase functions deploy paystack-webhook --no-verify-jwt
+```
+
+Set the Paystack webhook URL to `https://<project-ref>.supabase.co/functions/v1/paystack-webhook`. Test with a test key before using a live one.
+
+## Adding vendors and products
+
+For now, add them in the Supabase table editor: set a vendor's `status` to `approved` and a product's `status` to `active`. `whatsapp` takes digits with country code, such as `2348012345678`.
+
+## UniBot
+
+```sh
+supabase secrets set OPENAI_API_KEY=your_key OPENAI_MODEL=your_model
+supabase functions deploy unibot
+```
+
+Each student gets 30 questions a day.
+
+## Past question papers
+
+Upload files to the private `past-papers` storage bucket, then add a row in `past_papers` with the same `file_path` and `status` set to `published`. Paste the paper's text into `text_content` so UniBot can answer questions about it.
+
+## Airtime and data
+
+The screens exist, but purchases are disabled until a top-up provider is connected.
+
+## Vendor shops
+
+Students apply under Profile, My shop. Admins approve under Profile, Shop applications. Approved shops are free for 14 days, then NGN 300 a month (paid for 1, 6 or 12 months). Unpaid shops are hidden from the market. Redeploy `paystack-checkout` and `paystack-webhook` after this change.
