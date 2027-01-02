@@ -25,6 +25,9 @@ jobs:
       - name: Build web release
         working-directory: app
         run: flutter build web --release --dart-define-from-file="$RUNNER_TEMP/dart_defines.json"
+      - name: Include Vercel routing config
+        working-directory: app
+        run: cp web/vercel.json build/web/vercel.json
       - uses: actions/upload-artifact@v4
         with:
           name: uniflow-web-release
@@ -36,6 +39,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: uniflow-web-release
