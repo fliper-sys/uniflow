@@ -10,6 +10,12 @@ import '../../theme/widgets.dart';
 import '../orders/cart_controller.dart';
 import '../orders/cart_screen.dart';
 import 'market_repository.dart';
+import 'share_shop.dart';
+import 'shop_link.dart';
+import '../../theme/cover.dart';
+import '../orders/order_repository.dart';
+
+part 'vendor_screen.dart';
 
 void _open(BuildContext context, Widget screen) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -27,11 +33,37 @@ class MarketScreen extends StatefulWidget {
 
 class _MarketScreenState extends State<MarketScreen> {
   late final MarketController _market = MarketController(widget.repository)
-    ..cart = widget.cart
-    ..load();
+    ..cart = widget.cart;
   String _query = '';
   String? _category;
   bool _cheapestFirst = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    await _market.load();
+    final shared = ShopLink.pending;
+    // Kept for next time if the market did not load.
+    if (shared == null || !mounted || _market.failed) return;
+    try {
+      final vendor = await widget.repository.vendor(shared);
+      await ShopLink.clear();
+      if (!mounted) return;
+      if (vendor == null) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.tr('That shop is not open right now.'))),
+        );
+        return;
+      }
+      _open(context, VendorScreen(market: _market, vendor: vendor));
+    } catch (_) {
+      // The link stays, to be tried again.
+    }
+  }
 
   @override
   void dispose() {
@@ -62,11 +94,17 @@ class _MarketScreenState extends State<MarketScreen> {
     }
     if (all == null) return const LogoLoader();
 
-    final vendors = {
-      for (final product in all) product.vendor.id: product.vendor,
-    }.values.toList();
-    final shown = [
+    final every = _market.vendors;
+    final vendors = [
+      ...every.where((v) => _market.mark(v.id).pinned),
+      ...every.where((v) => !_market.mark(v.id).pinned),
+    ];
+    final feed = [
       for (final product in all)
+        if (product.inMarket) product,
+    ];
+    final shown = [
+      for (final product in feed)
         if ((_category == null || product.category == _category) &&
             product.name.toLowerCase().contains(_query.toLowerCase()))
           product,
@@ -131,6 +169,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 for (final vendor in vendors)
                   _ShopBubble(
                     vendor: vendor,
+                    pinned: _market.mark(vendor.id).pinned,
                     onTap: () => _open(
                       context,
                       VendorScreen(market: _market, vendor: vendor),
@@ -142,7 +181,7 @@ class _MarketScreenState extends State<MarketScreen> {
         ],
         const SizedBox(height: 16),
         CategoryBar(
-          products: all,
+          products: feed,
           selected: _category,
           onSelected: (category) => setState(() => _category = category),
         ),
@@ -201,7 +240,13 @@ class _Banner extends StatelessWidget {
 }
 
 class _ShopBubble extends StatelessWidget {
-  const _ShopBubble({required this.vendor, required this.onTap});
+  const _ShopBubble({
+    required this.vendor,
+    required this.onTap,
+    required this.pinned,
+  });
+
+  final bool pinned;
 
   final Vendor vendor;
   final VoidCallback onTap;
@@ -231,7 +276,7 @@ class _ShopBubble extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                vendor.name,
+                pinned ? '📌 ${vendor.name}' : vendor.name,
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
@@ -411,7 +456,16 @@ class _ProductCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(child: PriceText(product, showPercent: false)),
-                      if (market.cart case final cart?)
+                      if (product.stock == 0)
+                        Text(
+                          context.tr('Sold out'),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      else if (market.cart case final cart?)
                         SizedBox.square(
                           dimension: 30,
                           child: IconButton.filled(
@@ -450,9 +504,10 @@ class _ProductCard extends StatelessWidget {
 }
 
 class _ProductImage extends StatelessWidget {
-  const _ProductImage(this.product);
+  const _ProductImage(this.product, {this.iconSize = 52});
 
   final Product product;
+  final double iconSize;
 
   /// A picture for products without a photo, guessed from the category.
   IconData get _icon {
@@ -479,7 +534,7 @@ class _ProductImage extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Icon(_icon, size: 52, color: theme.colorScheme.primary),
+        child: Icon(_icon, size: iconSize, color: theme.colorScheme.primary),
       ),
     );
     final address = product.imageUrl;
@@ -640,7 +695,7 @@ class ProductScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = Row(
         children: [
-          if (market.cart case final cart?) ...[
+          if (market.cart case final cart? when product.stock != 0) ...[
             Expanded(
               child: Builder(
                 builder: (context) => FilledButton.icon(
@@ -729,6 +784,16 @@ class ProductScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           PriceText(product, size: 28),
+                          if (product.stock case final stock?)
+                            Text(
+                              stock == 0
+                                  ? context.tr('Sold out')
+                                  : '$stock ${context.tr('left')}',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           if (product.description != null) ...[
                             const SizedBox(height: 14),
                             Text(
@@ -789,70 +854,6 @@ class ProductScreen extends StatelessWidget {
   }
 }
 
-class VendorScreen extends StatefulWidget {
-  const VendorScreen({super.key, required this.market, required this.vendor});
-
-  final MarketController market;
-  final Vendor vendor;
-
-  @override
-  State<VendorScreen> createState() => _VendorScreenState();
-}
-
-class _VendorScreenState extends State<VendorScreen> {
-  String? _category;
-
-  @override
-  Widget build(BuildContext context) {
-    final vendor = widget.vendor;
-    final products = [
-      for (final product in widget.market.products ?? const <Product>[])
-        if (product.vendor.id == vendor.id) product,
-    ];
-    return _MarketPage(
-      title: vendor.name,
-      children: [
-        // The market theme starts below here, so take its colours from it.
-        Center(
-          child: PhotoAvatar(
-            url: vendor.photoUrl,
-            radius: 40,
-            background: AppTheme.marketOf(context).colorScheme.secondaryContainer,
-            child: SvgIcon(
-              SvgIcon.shop,
-              size: 32,
-              color: AppTheme.marketOf(context).colorScheme.primary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (vendor.bio != null)
-          Text(
-            vendor.bio!,
-            textAlign: TextAlign.center,
-          ),
-        const SizedBox(height: 16),
-        // Built under the dark market theme, not the caller's theme.
-        Builder(
-          builder: (context) => CategoryBar(
-            products: products,
-            selected: _category,
-            onSelected: (category) => setState(() => _category = category),
-          ),
-        ),
-        const SizedBox(height: 12),
-        ProductGrid(
-          market: widget.market,
-          products: [
-            for (final product in products)
-              if (_category == null || product.category == _category) product,
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key, required this.market});
 
@@ -865,6 +866,21 @@ class FavoritesScreen extends StatelessWidget {
       builder: (context, _) => _MarketPage(
         title: context.tr('Favorites'),
         children: [
+          for (final vendor in market.vendors)
+            if (market.mark(vendor.id).favorite)
+              MenuTile(
+                icon: PhotoAvatar(
+                  url: vendor.photoUrl,
+                  radius: 18,
+                  child: const SvgIcon(SvgIcon.shop, size: 18),
+                ),
+                label: vendor.name,
+                onTap: () => _open(
+                  context,
+                  VendorScreen(market: market, vendor: vendor),
+                ),
+              ),
+          const SizedBox(height: 8),
           ProductGrid(
             market: market,
             products: [

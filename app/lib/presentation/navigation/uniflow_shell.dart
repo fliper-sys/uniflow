@@ -17,6 +17,7 @@ import '../enrolment/review_screen.dart';
 import '../home/home_dashboard.dart';
 import '../market/market_repository.dart';
 import '../market/market_screen.dart';
+import '../market/shop_link.dart';
 import '../orders/cart_controller.dart';
 import '../orders/order_repository.dart';
 import '../orders/orders_screen.dart';
@@ -30,9 +31,9 @@ import '../subscription/subscription_screen.dart';
 import '../unibot/unibot_repository.dart';
 import '../unibot/unibot_screen.dart';
 import '../../theme/anim.dart';
-import '../../theme/photo_avatar.dart';
 import '../../theme/status_sheet.dart';
 import '../profile/photo_picker.dart';
+import '../profile/profile_header.dart';
 import '../profile/profile_repository.dart';
 
 class UniFlowShell extends StatefulWidget {
@@ -131,6 +132,10 @@ class _UniFlowShellState extends State<UniFlowShell> {
   @override
   void initState() {
     super.initState();
+    // Opened from a shared shop link.
+    if (ShopLink.pending != null && widget.market != null) {
+      _selectedIndex = _marketTab;
+    }
     // Check again when the student returns from the payment page.
     _lifecycle = AppLifecycleListener(onResume: _loadAccess);
     _loadAccess();
@@ -199,6 +204,8 @@ class _UniFlowShellState extends State<UniFlowShell> {
         orders: widget.orders,
         cart: _cart,
         profile: widget.profile,
+        market: widget.market,
+        access: access,
         onMembership: subscriptions == null || access == null
             ? null
             : () => Navigator.of(context).push(
@@ -320,6 +327,8 @@ class _ProfileView extends StatefulWidget {
     required this.orders,
     required this.cart,
     required this.profile,
+    this.market,
+    this.access,
   });
 
   final String? email;
@@ -333,6 +342,8 @@ class _ProfileView extends StatefulWidget {
   final OrderRepository? orders;
   final CartController? cart;
   final ProfileRepository? profile;
+  final MarketRepository? market;
+  final Access? access;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -345,11 +356,22 @@ class _ProfileViewState extends State<_ProfileView> {
       widget.shops?.isAdmin() ?? Future.value(false);
 
   String? _photoUrl;
+  String? _name;
 
   @override
   void initState() {
     super.initState();
     _loadPhoto();
+    _loadName();
+  }
+
+  Future<void> _loadName() async {
+    try {
+      final name = await widget.profile?.displayName();
+      if (mounted) setState(() => _name = name);
+    } catch (error) {
+      debugPrint('Could not load the profile name: $error');
+    }
   }
 
   Future<void> _loadPhoto() async {
@@ -434,65 +456,37 @@ class _ProfileViewState extends State<_ProfileView> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.only(bottom: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                context.tr('Your profile'),
-                style: Theme.of(context).textTheme.headlineMedium,
+              ProfileHeader(
+                name: _name ?? widget.email?.split('@').first ?? '',
+                email: widget.email,
+                photoUrl: _photoUrl,
+                onPhoto: widget.profile == null ? null : _changePhoto,
+                onSignOut: _signOut,
+                orders: widget.orders,
+                market: widget.market,
+                cart: widget.cart,
+                access: widget.access,
+                onMembership: widget.onMembership,
               ),
-              const SizedBox(height: 8),
-              Text(
-                context.tr('Account and device settings'),
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 20),
-              SoftCard(
-                padding: EdgeInsets.zero,
-                child: BrandTrace(
-                  opacity: .14,
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Row(
-                      children: [
-                        PhotoAvatar(
-                          url: _photoUrl,
-                          radius: 30,
-                          background: Theme.of(context).colorScheme.surface,
-                          label: context.tr('Change photo'),
-                          onTap: widget.profile == null ? null : _changePhoto,
-                          child: SvgIcon(
-                            SvgIcon.user,
-                            size: 30,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('Signed in with email'),
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            widget.email ?? '',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                      ],
-                    ),
-                  ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: _settings(context),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _settings(BuildContext context) => [
               const SizedBox(height: 10),
               SoftCard(
                 color: Theme.of(context).colorScheme.surface,
@@ -654,12 +648,8 @@ class _ProfileViewState extends State<_ProfileView> {
                   label: Text(context.tr('Sign out')),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  ];
+
 }
 
 class _SideNavigation extends StatelessWidget {

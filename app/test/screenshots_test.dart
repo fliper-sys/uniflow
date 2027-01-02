@@ -44,6 +44,17 @@ import 'package:uniflow/presentation/unibot/unibot_repository.dart';
 import 'package:uniflow/presentation/unibot/unibot_screen.dart';
 
 class _Market implements MarketRepository {
+  @override
+  Future<Map<String, ShopMark>> shopMarks() async => const {
+    'v1': ShopMark(pinned: true),
+  };
+
+  @override
+  Future<void> setShopMark(String vendorId, ShopMark mark) async {}
+
+  @override
+  Future<Vendor?> vendor(String id) async => _food;
+
   static const _food = Vendor(id: 'v1', name: 'Demo Kitchen', whatsapp: '1');
   static const _tech = Vendor(id: 'v2', name: 'Demo Gadgets');
 
@@ -64,6 +75,7 @@ class _Market implements MarketRepository {
       category: 'Electronics',
       price: 3500,
       vendor: _tech,
+      stock: 0,
     ),
     Product(id: 'p3', name: 'Zobo', category: 'Food', price: 300, vendor: _food),
     Product(
@@ -88,7 +100,7 @@ class _Orders implements OrderRepository {
   final String status;
 
   @override
-  Future<List<Order>> orders({String? shopId}) async => [
+  Future<List<Order>> orders({String? shopId, int limit = 100}) async => [
     Order(
       id: 'o1',
       vendorName: 'Demo Kitchen',
@@ -140,7 +152,7 @@ class _Broken implements MarketRepository, PapersRepository {
 
 class _NoOrders extends _Orders {
   @override
-  Future<List<Order>> orders({String? shopId}) async => const [];
+  Future<List<Order>> orders({String? shopId, int limit = 100}) async => const [];
 }
 
 class _ManyOrders extends _Orders {
@@ -169,7 +181,7 @@ class _ManyOrders extends _Orders {
   );
 
   @override
-  Future<List<Order>> orders({String? shopId}) async => [
+  Future<List<Order>> orders({String? shopId, int limit = 100}) async => [
     _order('a1b2c3d4', 'Demo Kitchen', 'placed', before: true),
     _order('b2c3d4e5', 'Demo Gadgets', 'on_the_way'),
     _order('c3d4e5f6', 'Demo Books', 'delivered', paid: true),
@@ -210,7 +222,21 @@ class _Shop extends _Shops {
 
   @override
   Future<List<ShopProduct>> products(String shopId) async => const [
-    ShopProduct(id: 'p1', name: 'Small chops', category: 'Food', price: 1200),
+    ShopProduct(
+      id: 'p1',
+      name: 'Small chops',
+      category: 'Food',
+      price: 1200,
+      stock: 12,
+    ),
+    ShopProduct(
+      id: 'p3',
+      name: 'Zobo',
+      category: 'Food',
+      price: 300,
+      stock: 0,
+      inMarket: false,
+    ),
   ];
 
   @override
@@ -341,6 +367,12 @@ Future<void> _loadFonts() async {
         ..addFont(read('Roboto-Bold.ttf'))
         ..addFont(read('Roboto-Black.ttf')))
       .load();
+  await (FontLoader('Playfair')..addFont(
+        File('assets/fonts/PlayfairDisplay-SemiBold.ttf')
+            .readAsBytes()
+            .then(ByteData.sublistView),
+      ))
+      .load();
   await (FontLoader('MaterialIcons')
         ..addFont(read('MaterialIcons-Regular.otf')))
       .load();
@@ -443,7 +475,21 @@ void main() {
       orders: _Orders(),
       shops: _Shops(),
       enrolments: _Enrolments(),
+      market: _Market(),
     ),
+    tap: 'Profile',
+  );
+  shot(
+    'profile_dark',
+    UniFlowShell(
+      email: 'student@example.test',
+      onSignOut: () async {},
+      onEnableNotifications: () async => false,
+      orders: _ManyOrders(),
+      shops: _Shops(),
+      market: _Market(),
+    ),
+    theme: AppTheme.dark,
     tap: 'Profile',
   );
   Widget market() => Scaffold(
@@ -555,7 +601,19 @@ void main() {
   shot('favorites', productPages(), tap: 'Favorites');
   shot('shop_apply', MyShopScreen(repository: _Shop(null)));
   shot('shop_pending', MyShopScreen(repository: _Shop('pending')));
-  shot('shop_open', MyShopScreen(repository: _Shop('approved')));
+  Widget myShop() =>
+      MyShopScreen(repository: _Shop('approved'), orders: _ManyOrders());
+  shot('shop_open', myShop());
+  shot('shop_open_dark', myShop(), theme: AppTheme.dark);
+  shot('shop_statistics', myShop(), tap: 'Statistics', theme: AppTheme.dark);
+  shot('shop_statistics_light', myShop(), tap: 'Statistics');
+  shot('shop_manage', myShop(), tap: 'Manage');
+  shot('product_editor', myShop(), tap: 'Small chops');
+  shot('vendor_page', market(), tap: '📌 Demo Kitchen');
+  shot('vendor_page_dark', market(), tap: '📌 Demo Kitchen',
+      theme: AppTheme.dark);
+  shot('shop_share', MyShopScreen(repository: _Shop('approved')),
+      tap: 'Share my shop');
   shot('shop_applications', ShopApplicationsScreen(repository: _Shop(null)));
   shot('reports', ReportsScreen(repository: _Shop(null)));
   shot('report_vendor', OrdersScreen(repository: _Orders()),

@@ -94,7 +94,7 @@ abstract interface class OrderRepository {
   Future<void> confirmPayment(String orderId);
 
   /// The student's purchases, or one shop's sales when [shopId] is given.
-  Future<List<Order>> orders({String? shopId});
+  Future<List<Order>> orders({String? shopId, int limit = 100});
   Future<void> setStatus(String orderId, String status);
 
   /// Reports the other side of an order to the institution's admins.
@@ -172,13 +172,13 @@ class SupabaseOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<List<Order>> orders({String? shopId}) async {
+  Future<List<Order>> orders({String? shopId, int limit = 100}) async {
     final rows = await _client
         .from('orders')
         .select('*, order_items(product_id, name, unit_price, quantity)')
         .eq(shopId == null ? 'buyer_id' : 'vendor_id', shopId ?? _userId)
         .order('placed_at', ascending: false)
-        .limit(100);
+        .limit(limit);
     DateTime? date(Object? value) =>
         DateTime.tryParse(value as String? ?? '')?.toLocal();
     return [

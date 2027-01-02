@@ -32,6 +32,8 @@ class Product {
     this.description,
     this.imageUrl,
     this.discount = 0,
+    this.stock,
+    this.inMarket = true,
   });
 
   final String id;
@@ -45,12 +47,38 @@ class Product {
   /// Percent off, set by the vendor.
   final int discount;
 
+  /// Units left, or null when the vendor does not count them.
+  final int? stock;
+
+  /// False when the vendor keeps it to the shop page.
+  final bool inMarket;
+
   /// Matches the calculation the database makes when an order is placed.
   int get finalPrice => price - (price * discount ~/ 100);
 }
 
+/// How one customer has marked a shop.
+class ShopMark {
+  const ShopMark({this.pinned = false, this.favorite = false});
+
+  /// Pinned shops lead the market.
+  final bool pinned;
+  final bool favorite;
+
+  ShopMark copyWith({bool? pinned, bool? favorite}) => ShopMark(
+    pinned: pinned ?? this.pinned,
+    favorite: favorite ?? this.favorite,
+  );
+}
+
 abstract interface class MarketRepository {
   Future<List<Product>> products();
+
+  /// An open shop, or null if it is closed or does not exist. A shop with
+  /// nothing on sale yet is still found.
+  Future<Vendor?> vendor(String id);
+  Future<Map<String, ShopMark>> shopMarks();
+  Future<void> setShopMark(String vendorId, ShopMark mark);
   Future<Set<String>> favoriteIds();
   Future<void> setFavorite(String productId, bool favorite);
 }
@@ -75,6 +103,7 @@ class SupabaseMarketRepository implements MarketRepository {
     // Owners and admins can read hidden shops, so filter them out here.
     final live = (await _client.rpc<List<dynamic>>('live_shop_ids')).toSet();
     final photos = await _shopPhotos();
+    final extras = await _extras();
     return [
       for (final row in rows)
         if (live.contains((row['vendors'] as Map<String, dynamic>)['id']))
@@ -86,9 +115,63 @@ class SupabaseMarketRepository implements MarketRepository {
           description: row['description'] as String?,
           imageUrl: row['image_url'] as String?,
           discount: row['discount_percent'] as int? ?? 0,
+          stock: extras[row['id']]?['stock'] as int?,
+          inMarket: extras[row['id']]?['in_market'] as bool? ?? true,
           vendor: _vendor(row['vendors'] as Map<String, dynamic>, photos),
         ),
     ];
+  }
+
+  @override
+  Future<Vendor?> vendor(String id) async {
+    final row = await _client
+        .from('vendors')
+        .select('id, name, bio, whatsapp')
+        .eq('id', id)
+        .eq('status', 'approved')
+        .maybeSingle();
+    if (row == null) return null;
+    final live = await _client.rpc<List<dynamic>>('live_shop_ids');
+    if (!live.contains(id)) return null;
+    return _vendor(row, await _shopPhotos());
+  }
+
+  /// Also separate, for databases without quantities.
+  Future<Map<String, Map<String, dynamic>>> _extras() async {
+    try {
+      final rows = await _client
+          .from('products')
+          .select('id, stock, in_market')
+          .eq('status', 'active');
+      return {for (final row in rows) row['id'] as String: row};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  @override
+  Future<Map<String, ShopMark>> shopMarks() async {
+    final rows = await _client
+        .from('shop_marks')
+        .select('vendor_id, pinned, favorite')
+        .eq('user_id', _userId);
+    return {
+      for (final row in rows)
+        row['vendor_id'] as String: ShopMark(
+          pinned: row['pinned'] as bool,
+          favorite: row['favorite'] as bool,
+        ),
+    };
+  }
+
+  @override
+  Future<void> setShopMark(String vendorId, ShopMark mark) async {
+    await _client.from('shop_marks').upsert({
+      'user_id': _userId,
+      'vendor_id': vendorId,
+      'pinned': mark.pinned,
+      'favorite': mark.favorite,
+    });
   }
 
   /// Asked for separately, so the market still loads on a database that does
@@ -168,6 +251,27 @@ class MarketController extends ChangeNotifier {
   CartController? cart;
   List<Product>? products;
   Set<String> favorites = {};
+  Map<String, ShopMark> marks = {};
+
+  /// Every shop with something listed.
+  List<Vendor> get vendors => {
+    for (final product in products ?? const <Product>[])
+      product.vendor.id: product.vendor,
+  }.values.toList();
+
+  ShopMark mark(String vendorId) => marks[vendorId] ?? const ShopMark();
+
+  Future<void> setMark(String vendorId, ShopMark mark) async {
+    final before = this.mark(vendorId);
+    marks = {...marks, vendorId: mark};
+    _notify();
+    try {
+      await repository.setShopMark(vendorId, mark);
+    } catch (_) {
+      marks = {...marks, vendorId: before};
+      _notify();
+    }
+  }
   bool failed = false;
   bool _disposed = false;
 
@@ -177,6 +281,11 @@ class MarketController extends ChangeNotifier {
     try {
       final loaded = await repository.products();
       favorites = await repository.favoriteIds();
+      try {
+        marks = await repository.shopMarks();
+      } catch (_) {
+        // The market still works on a database without pins.
+      }
       // Reshuffled on each load, then steady while the student browses.
       products = mixByVendor(loaded);
     } catch (_) {

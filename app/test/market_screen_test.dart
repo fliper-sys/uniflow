@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:uniflow/presentation/market/market_repository.dart';
 import 'package:uniflow/presentation/market/market_screen.dart';
+import 'package:uniflow/presentation/market/shop_link.dart';
 
 class _FakeRepository implements MarketRepository {
   final favorites = <String>{};
@@ -17,6 +19,16 @@ class _FakeRepository implements MarketRepository {
       vendor: Vendor(id: 'v1', name: 'Test Shop'),
     ),
   ];
+
+  @override
+  Future<Map<String, ShopMark>> shopMarks() async => const {};
+
+  @override
+  Future<void> setShopMark(String vendorId, ShopMark mark) async {}
+
+  @override
+  Future<Vendor?> vendor(String id) async =>
+      id == 'v9' ? const Vendor(id: 'v9', name: 'Shared Shop') : null;
 
   @override
   Future<Set<String>> favoriteIds() async => {...favorites};
@@ -48,6 +60,22 @@ void main() {
       'small',
       'tiny',
     });
+  });
+
+  testWidgets('opens the shop a link asked for', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await ShopLink.load(Uri.parse('https://example.test/?shop=not-a-shop'));
+    expect(ShopLink.pending, isNull);
+    // A shop with nothing on sale still opens.
+    ShopLink.pending = 'v9';
+    await tester.pumpWidget(
+      MaterialApp(home: MarketScreen(repository: _FakeRepository())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shared Shop'), findsWidgets);
+    expect(find.byTooltip('Share shop'), findsOneWidget);
+    expect(ShopLink.pending, isNull);
   });
 
   testWidgets('favorites a product and opens its vendor', (tester) async {

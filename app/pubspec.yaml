@@ -67,7 +67,13 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  fonts:
+    - family: Playfair
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-SemiBold.ttf
+          weight: 600
   assets:
+    - assets/fonts/OFL.txt
     - assets/art/
     - assets/motion/
     - assets/brand/
