@@ -10,6 +10,11 @@ const productCategories = [
   'Books',
   'Electronics',
   'Beauty',
+  'Nails',
+  'Hair',
+  'Makeup',
+  'Tailoring',
+  'Photography',
   'Services',
   'Other',
 ];
@@ -43,6 +48,8 @@ class _ProductEditorState extends State<ProductEditor> {
   late bool _published = _old?.published ?? true;
   late bool _inMarket = _old?.inMarket ?? true;
   late bool _counted = _old?.stock != null;
+  late bool _service = _old?.isService ?? false;
+  late int _duration = _old?.duration ?? 60;
   late String? _imageUrl = _old?.imageUrl;
   Photo? _photo;
   String? _photoError;
@@ -89,7 +96,10 @@ class _ProductEditorState extends State<ProductEditor> {
   void _save() {
     if (!_form.currentState!.validate()) return;
     final description = _description.text.trim();
-    final stock = _counted ? int.parse(_stock.text.trim()) : null;
+    final stock = _counted && !_service
+        ? int.parse(_stock.text.trim())
+        : null;
+    final duration = _service ? _duration : null;
     Navigator.pop<ProductEdit>(context, (
       product: ShopProduct(
         id: _old?.id,
@@ -105,6 +115,11 @@ class _ProductEditorState extends State<ProductEditor> {
         // Left alone unless changed, so sales made meanwhile are kept.
         stockEdited: stock != _old?.stock,
         marketEdited: _inMarket != (_old?.inMarket ?? true),
+        isService: _service,
+        duration: duration,
+        serviceEdited:
+            _service != (_old?.isService ?? false) ||
+            duration != _old?.duration,
       ),
       photo: _photo,
     ));
@@ -268,6 +283,36 @@ class _ProductEditorState extends State<ProductEditor> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
+                    value: _service,
+                    onChanged: (value) => setState(() => _service = value),
+                    title: Text(context.tr('This is a booked service')),
+                    subtitle: Text(
+                      context.tr(
+                        'For nails, hair and the like. Customers pick a time.',
+                      ),
+                    ),
+                  ),
+                  if (_service)
+                    DropdownButtonFormField<int>(
+                      initialValue: _duration,
+                      decoration: InputDecoration(
+                        labelText: context.tr('How long it takes'),
+                      ),
+                      items: [
+                        for (final minutes in {
+                          15, 30, 45, 60, 90, 120, 180, 240, 360, 480, //
+                          _duration,
+                        }.toList()..sort())
+                          DropdownMenuItem(
+                            value: minutes,
+                            child: Text('$minutes min'),
+                          ),
+                      ],
+                      onChanged: (value) => _duration = value ?? 60,
+                    ),
+                  if (!_service)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
                     value: _counted,
                     onChanged: (value) => setState(() {
                       _counted = value;
@@ -278,7 +323,7 @@ class _ProductEditorState extends State<ProductEditor> {
                       context.tr('Orders reduce it. At 0 it shows as sold out.'),
                     ),
                   ),
-                  if (_counted)
+                  if (_counted && !_service)
                     Row(
                       children: [
                         IconButton.outlined(

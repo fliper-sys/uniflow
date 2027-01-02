@@ -98,3 +98,19 @@ Apply `202701020011_stock_and_shop_marks.sql`. Vendors can track a quantity per 
 ## Sharing shops
 
 A shop page and My shop offer a link of the form `<app>/?shop=<id>`. It opens in the web app and shows that shop after sign-in. Android and iOS builds use `https://uniflow-app-amber.vercel.app` in links unless `--dart-define=APP_URL=...` is set; they do not yet open links themselves.
+
+## Jobs, bookings and deliveries
+
+Run `supabase/migrations/202701020012_careers_bookings_delivery.sql` in the
+Supabase SQL editor before this reaches `main`, because pushing to `main`
+deploys the web app.
+
+- **UniCareer:** students post jobs; an admin approves each one (UniCareer →
+  Review). Students apply with a form and the poster shortlists or accepts.
+- **Services:** in a shop, turn on "This is a booked service" on a product.
+  Customers pick a day and time inside the shop's opening hours.
+- **Deliveries:** a student registers with a photo of their ID and an admin
+  approves them (Deliveries → Approve deliverers). The buyer or vendor can ask
+  for one once the order is accepted and pays the fee directly.
+- **Badges:** counts appear inside the app while it is open; there are no push
+  notifications for these yet.

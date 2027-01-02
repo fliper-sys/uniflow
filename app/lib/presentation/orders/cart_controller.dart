@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../campus/campus_repository.dart';
 import '../market/market_repository.dart';
 import 'order_repository.dart';
 
@@ -20,6 +21,12 @@ class CartController extends ChangeNotifier {
   final MarketRepository? catalog;
   final _items = <String, CartItem>{};
 
+  /// Bookings and deliveries, which go hand in hand with shopping.
+  CampusRepository? campus;
+
+  /// Called when the student looks at their orders.
+  VoidCallback? onSawOrders;
+
   List<CartItem> get items => _items.values.toList();
 
   int get count => _items.values.fold(0, (sum, item) => sum + item.quantity);
@@ -38,7 +45,8 @@ class CartController extends ChangeNotifier {
   );
 
   void setQuantity(Product product, int quantity) {
-    final most = (product.stock ?? 50).clamp(0, 50);
+    // Services are booked, not ordered.
+    final most = product.isService ? 0 : (product.stock ?? 50).clamp(0, 50);
     if (quantity <= 0 || most == 0) {
       _items.remove(product.id);
     } else {

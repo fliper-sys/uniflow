@@ -95,7 +95,15 @@ class ShopProduct {
     this.inMarket = true,
     this.stockEdited = false,
     this.marketEdited = false,
+    this.isService = false,
+    this.duration,
+    this.serviceEdited = false,
   });
+
+  /// A service customers book, taking [duration] minutes.
+  final bool isService;
+  final int? duration;
+  final bool serviceEdited;
 
   final String? id;
   final String name;
@@ -331,15 +339,21 @@ class SupabaseShopRepository implements ShopRepository {
 
   /// Asked for separately, so products still load on a database without these.
   Future<Map<String, Map<String, dynamic>>> _extras(String shopId) async {
-    try {
-      final rows = await _client
-          .from('products')
-          .select('id, stock, in_market')
-          .eq('vendor_id', shopId);
-      return {for (final row in rows) row['id'] as String: row};
-    } catch (_) {
-      return const {};
+    for (final columns in const [
+      'id, stock, in_market, is_service, duration_minutes',
+      'id, stock, in_market',
+    ]) {
+      try {
+        final rows = await _client
+            .from('products')
+            .select(columns)
+            .eq('vendor_id', shopId);
+        return {for (final row in rows) row['id'] as String: row};
+      } catch (_) {
+        // Try the older set of columns.
+      }
     }
+    return const {};
   }
 
   @override
@@ -363,6 +377,8 @@ class SupabaseShopRepository implements ShopRepository {
           discount: row['discount_percent'] as int? ?? 0,
           stock: extras[row['id']]?['stock'] as int?,
           inMarket: extras[row['id']]?['in_market'] as bool? ?? true,
+          isService: extras[row['id']]?['is_service'] as bool? ?? false,
+          duration: extras[row['id']]?['duration_minutes'] as int?,
         ),
     ];
   }
@@ -400,6 +416,10 @@ class SupabaseShopRepository implements ShopRepository {
       'status': product.published ? 'active' : 'draft',
       if (product.stockEdited) 'stock': product.stock,
       if (product.marketEdited) 'in_market': product.inMarket,
+      if (product.serviceEdited) ...{
+        'is_service': product.isService,
+        'duration_minutes': product.isService ? product.duration : null,
+      },
     };
     final id = product.id;
     if (id == null) {

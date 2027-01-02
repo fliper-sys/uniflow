@@ -4,6 +4,8 @@ import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
 import '../../theme/svg_icon.dart';
+import '../campus/attention.dart';
+import '../campus/campus_repository.dart';
 import '../tools/focus_screen.dart';
 import '../tools/gpa_screen.dart';
 import '../tools/planner_screen.dart';
@@ -18,7 +20,15 @@ class HomeDashboard extends StatelessWidget {
     this.onPapers,
     this.onMarket,
     this.onCommunity,
+    this.onHustle,
+    this.onCareer,
+    this.attention = const Attention(),
   });
+
+  /// UniHustle opens the student's own shop.
+  final VoidCallback? onHustle;
+  final VoidCallback? onCareer;
+  final Attention attention;
 
   final ValueChanged<int> onNavigate;
   final VoidCallback? onAirtime;
@@ -169,6 +179,9 @@ class HomeDashboard extends StatelessWidget {
           onNavigate: onNavigate,
           onMarket: _market,
           onCommunity: onCommunity,
+          onHustle: onHustle,
+          onCareer: onCareer,
+          attention: attention,
         ),
                       const SizedBox(height: 24),
                       _tools(context),
@@ -186,12 +199,17 @@ class HomeDashboard extends StatelessWidget {
   }
 
   Widget _shortcuts(BuildContext context) {
-    final tiles = [
-      ActionTile(
-        icon: const SvgIcon(SvgIcon.shop),
-        label: context.tr('Market'),
-        selected: true,
-        onTap: _market,
+    final tiles = <Widget>[
+      AttentionBadge(
+        count: attention.market,
+        child: SizedBox.expand(
+          child: ActionTile(
+            icon: const SvgIcon(SvgIcon.shop),
+            label: context.tr('Market'),
+            selected: true,
+            onTap: _market,
+          ),
+        ),
       ),
       if (onPapers case final open?)
         ActionTile(
@@ -236,6 +254,9 @@ class HomeDashboard extends StatelessWidget {
           onNavigate: onNavigate,
           onMarket: _market,
           onCommunity: onCommunity,
+          onHustle: onHustle,
+          onCareer: onCareer,
+          attention: attention,
         ),
         const SizedBox(height: 24),
         _tools(context),
@@ -468,7 +489,31 @@ class _ModuleGrid extends StatelessWidget {
     required this.onNavigate,
     required this.onMarket,
     required this.onCommunity,
+    required this.onHustle,
+    required this.onCareer,
+    required this.attention,
   });
+
+  final VoidCallback? onHustle;
+  final VoidCallback? onCareer;
+  final Attention attention;
+
+  VoidCallback _tap(_CampusModule module) =>
+      switch (module.name) {
+        'UniMarket' => onMarket,
+        'UniConnect' => onCommunity,
+        'UniHustle' => onHustle,
+        'UniCareer' => onCareer,
+        _ => null,
+      } ??
+      () => onNavigate(module.destinationIndex);
+
+  int _count(_CampusModule module) => switch (module.name) {
+    'UniMarket' => attention.market,
+    'UniHustle' => attention.shop,
+    'UniCareer' => attention.career,
+    _ => 0,
+  };
 
   final List<_CampusModule> modules;
   final ValueChanged<int> onNavigate;
@@ -494,12 +539,8 @@ class _ModuleGrid extends StatelessWidget {
                         child: _ModuleCard(
                           module: modules[i],
                           tall: (i ~/ columns + column).isEven,
-                          onTap: modules[i].name == 'UniMarket'
-                              ? onMarket
-                              : modules[i].name == 'UniConnect' &&
-                                    onCommunity != null
-                              ? onCommunity!
-                              : () => onNavigate(modules[i].destinationIndex),
+                          onTap: _tap(modules[i]),
+                          count: _count(modules[i]),
                         ),
                       ),
                   ],
@@ -518,8 +559,10 @@ class _ModuleCard extends StatelessWidget {
     required this.module,
     required this.tall,
     required this.onTap,
+    required this.count,
   });
 
+  final int count;
   final _CampusModule module;
   final bool tall;
   final VoidCallback onTap;
@@ -540,7 +583,9 @@ class _ModuleCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
+            AttentionBadge(
+              count: count,
+              child: Container(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
@@ -565,6 +610,7 @@ class _ModuleCard extends StatelessWidget {
                     ? const SvgIcon(SvgIcon.shop)
                     : Icon(module.icon),
               ),
+            ),
             ),
             SizedBox(height: tall ? 40 : 16),
             Text(module.name, style: Theme.of(context).textTheme.titleMedium),

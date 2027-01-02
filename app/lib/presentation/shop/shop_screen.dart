@@ -3,6 +3,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import '../enrolment/enrolment_repository.dart';
+import '../../theme/widgets.dart';
+import '../campus/attention.dart';
+import '../campus/campus_repository.dart';
+import '../campus/delivery.dart';
 import '../orders/order_repository.dart';
 import 'product_editor.dart';
 import 'shop_dashboard.dart';
@@ -24,7 +28,16 @@ String? whatsappNumber(String input) {
 }
 
 class MyShopScreen extends StatefulWidget {
-  const MyShopScreen({super.key, required this.repository, this.orders});
+  const MyShopScreen({
+    super.key,
+    required this.repository,
+    this.orders,
+    this.campus,
+    this.attention,
+  });
+
+  final CampusRepository? campus;
+  final AttentionController? attention;
 
   final ShopRepository repository;
   final OrderRepository? orders;
@@ -373,6 +386,8 @@ class _MyShopScreenState extends State<MyShopScreen> {
               onDetails: _details,
               onEdit: _edit,
               onStock: _adjust,
+              campus: widget.campus,
+              attention: widget.attention,
             ),
           ),
         ),
@@ -396,6 +411,18 @@ class _MyShopScreenState extends State<MyShopScreen> {
                       ),
                     ],
                     ..._content(context),
+                    if (widget.campus case final campus?) ...[
+                      const SizedBox(height: 20),
+                      MenuTile(
+                        icon: const Icon(Icons.directions_bike_rounded),
+                        label: context.tr('Earn by delivering'),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DeliverScreen(repository: campus),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

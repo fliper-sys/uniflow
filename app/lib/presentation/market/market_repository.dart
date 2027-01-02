@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../campus/campus_repository.dart';
 import '../orders/cart_controller.dart';
 import '../profile/avatar_storage.dart';
 
@@ -34,7 +35,15 @@ class Product {
     this.discount = 0,
     this.stock,
     this.inMarket = true,
+    this.isService = false,
+    this.duration,
   });
+
+  /// Booked for a time instead of added to a cart.
+  final bool isService;
+
+  /// Minutes a service takes.
+  final int? duration;
 
   final String id;
   final String name;
@@ -117,6 +126,8 @@ class SupabaseMarketRepository implements MarketRepository {
           discount: row['discount_percent'] as int? ?? 0,
           stock: extras[row['id']]?['stock'] as int?,
           inMarket: extras[row['id']]?['in_market'] as bool? ?? true,
+          isService: extras[row['id']]?['is_service'] as bool? ?? false,
+          duration: extras[row['id']]?['duration_minutes'] as int?,
           vendor: _vendor(row['vendors'] as Map<String, dynamic>, photos),
         ),
     ];
@@ -136,17 +147,23 @@ class SupabaseMarketRepository implements MarketRepository {
     return _vendor(row, await _shopPhotos());
   }
 
-  /// Also separate, for databases without quantities.
+  /// Also separate, for databases without quantities or services.
   Future<Map<String, Map<String, dynamic>>> _extras() async {
-    try {
-      final rows = await _client
-          .from('products')
-          .select('id, stock, in_market')
-          .eq('status', 'active');
-      return {for (final row in rows) row['id'] as String: row};
-    } catch (_) {
-      return const {};
+    for (final columns in const [
+      'id, stock, in_market, is_service, duration_minutes',
+      'id, stock, in_market',
+    ]) {
+      try {
+        final rows = await _client
+            .from('products')
+            .select(columns)
+            .eq('status', 'active');
+        return {for (final row in rows) row['id'] as String: row};
+      } catch (_) {
+        // Try the older set of columns.
+      }
     }
+    return const {};
   }
 
   @override
@@ -249,6 +266,10 @@ class MarketController extends ChangeNotifier {
 
   final MarketRepository repository;
   CartController? cart;
+
+  /// Where services are booked.
+  CampusRepository? get campus => cart?.campus;
+
   List<Product>? products;
   Set<String> favorites = {};
   Map<String, ShopMark> marks = {};

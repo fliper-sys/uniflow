@@ -14,6 +14,7 @@ import 'share_shop.dart';
 import 'shop_link.dart';
 import '../../theme/cover.dart';
 import '../orders/order_repository.dart';
+import '../campus/booking.dart';
 
 part 'vendor_screen.dart';
 
@@ -21,8 +22,22 @@ void _open(BuildContext context, Widget screen) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 }
 
+void _book(BuildContext context, MarketController market, Product product) {
+  final campus = market.campus;
+  if (campus == null) return;
+  _open(context, BookServiceScreen(repository: campus, product: product));
+}
+
 class MarketScreen extends StatefulWidget {
-  const MarketScreen({super.key, required this.repository, this.cart});
+  const MarketScreen({
+    super.key,
+    required this.repository,
+    this.cart,
+    this.shortcuts,
+  });
+
+  /// Links to the student's own orders, bookings and deliveries.
+  final Widget? shortcuts;
 
   final MarketRepository repository;
   final CartController? cart;
@@ -133,6 +148,10 @@ class _MarketScreenState extends State<MarketScreen> {
             ),
           ],
         ),
+        if (widget.shortcuts case final shortcuts?) ...[
+          const SizedBox(height: 10),
+          shortcuts,
+        ],
         const SizedBox(height: 14),
         const _Banner(),
         const SizedBox(height: 16),
@@ -465,6 +484,25 @@ class _ProductCard extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                         )
+                      else if (product.isService)
+                        if (market.campus == null)
+                          const SizedBox.shrink()
+                        else
+                          SizedBox(
+                            height: 30,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                minimumSize: const Size(0, 30),
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: () => _book(context, market, product),
+                              child: Text(context.tr('Book')),
+                            ),
+                          )
                       else if (market.cart case final cart?)
                         SizedBox.square(
                           dimension: 30,
@@ -695,7 +733,19 @@ class ProductScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = Row(
         children: [
-          if (market.cart case final cart? when product.stock != 0) ...[
+          if (product.isService && market.campus != null) ...[
+            Expanded(
+              child: Builder(
+                builder: (context) => FilledButton.icon(
+                  icon: const Icon(Icons.event_available_rounded, size: 20),
+                  onPressed: () => _book(context, market, product),
+                  label: Text(context.tr('Book')),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ] else if (market.cart case final cart?
+              when product.stock != 0 && !product.isService) ...[
             Expanded(
               child: Builder(
                 builder: (context) => FilledButton.icon(
@@ -784,6 +834,11 @@ class ProductScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           PriceText(product, size: 28),
+                          if (product.isService)
+                            Text(
+                              '${product.duration ?? 60} min · '
+                              '${context.tr('Booked for a time')}',
+                            ),
                           if (product.stock case final stock?)
                             Text(
                               stock == 0
