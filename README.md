@@ -28,6 +28,10 @@ Email confirmation and password recovery return to `/oauth/consent`; the app han
 
 Run Android/iOS using a configured emulator or device with the same `--dart-define-from-file` option and an appropriate `SUPABASE_AUTH_REDIRECT_URL`. The URL and publishable key are client configuration, not secrets; never put a service-role/secret key, OpenAI key, or payment-provider secret in this file or pass it through Dart defines. Protect data with Supabase Row Level Security and policies.
 
+### Web release
+
+The web release workflow builds with the Supabase project URL and publishable key in `dart_defines.example.json` and deploys `main` to the Vercel project. In the GitHub repository, add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` under Settings → Secrets and variables → Actions → Secrets. In Supabase Authentication → URL Configuration, allow `https://uniflow-app-amber.vercel.app/oauth/consent` as a Redirect URL and set the Site URL to `https://uniflow-app-amber.vercel.app`. The Vercel rewrite serves Flutter routes such as `/oauth/consent` on refresh.
+
 For Android/iOS push, create a separate Firebase project/app for uni+flow, add its native Firebase configuration, then run `flutterfire configure`. Do not enable `FIREBASE_MESSAGING_ENABLED=true` until those files are installed. Web push additionally needs Firebase web options and a VAPID key; it remains disabled in this scaffold. Firebase is not used for sign-in.
 
 ## Database setup
