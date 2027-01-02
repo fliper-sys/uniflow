@@ -9,6 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:uniflow/presentation/auth/auth_screen.dart';
+import 'package:uniflow/presentation/campus/booking.dart';
+import 'package:uniflow/presentation/campus/campus_repository.dart';
+import 'package:uniflow/presentation/campus/delivery.dart';
+import 'package:uniflow/presentation/career/career_screen.dart';
+import 'package:uniflow/presentation/career/job_forms.dart';
 import 'package:uniflow/presentation/enrolment/enrolment_repository.dart';
 import 'package:uniflow/presentation/market/market_repository.dart';
 import 'package:uniflow/presentation/market/market_screen.dart';
@@ -42,6 +47,8 @@ import 'package:uniflow/presentation/tools/gpa_screen.dart';
 import 'package:uniflow/presentation/tools/planner_screen.dart';
 import 'package:uniflow/presentation/unibot/unibot_repository.dart';
 import 'package:uniflow/presentation/unibot/unibot_screen.dart';
+
+import 'campus_fake.dart';
 
 class _Market implements MarketRepository {
   @override
@@ -665,4 +672,56 @@ void main() {
   shot('planner_empty', const PlannerScreen());
   shot('gpa', const GpaScreen());
   shot('focus_timer', const FocusScreen());
+
+  Widget badged() => UniFlowShell(
+    email: 'student@example.test',
+    onSignOut: () async {},
+    onEnableNotifications: () async => false,
+    market: _Market(),
+    orders: _Orders(),
+    shops: _Shop('approved'),
+    campus: FakeCampus(
+      waiting: const Attention(shop: 2, purchases: 1, career: 3),
+    ),
+  );
+  shot('home_badges', badged(), theme: AppTheme.dark);
+  shot('market_badges', badged(), tap: 'Market');
+  shot('career', CareerScreen(repository: FakeCampus()));
+  shot('career_dark', CareerScreen(repository: FakeCampus()),
+      theme: AppTheme.dark);
+  shot('job', CareerScreen(repository: FakeCampus()), tap: 'Shop assistant');
+  shot('post_job', PostJobScreen(repository: FakeCampus()));
+  shot(
+    'job_application',
+    ApplyScreen(
+      repository: FakeCampus(),
+      job: Job(
+        title: 'Shop assistant',
+        organisation: 'Demo Stores',
+        kind: 'Part-time',
+        location: 'Main gate',
+        description: 'Sample job for layout review.',
+        deadline: DateTime(2099),
+      ),
+    ),
+  );
+  shot(
+    'book_service',
+    BookServiceScreen(
+      repository: FakeCampus(),
+      now: DateTime(2027, 1, 4, 8),
+      product: const Product(
+        id: 's1',
+        name: 'Gel nails',
+        category: 'Nails',
+        price: 4000,
+        isService: true,
+        duration: 60,
+        vendor: Vendor(id: 'v5', name: 'Demo Nails'),
+      ),
+    ),
+  );
+  shot('bookings', BookingsScreen(repository: FakeCampus(), vendorId: 'v5'));
+  shot('deliveries', DeliverScreen(repository: FakeCampus()));
+  shot('deliver_invite', DeliverScreen(repository: FakeCampus(deliverer: null)));
 }

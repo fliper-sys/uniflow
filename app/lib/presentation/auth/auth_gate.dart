@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/app_config.dart';
 import '../../services/push_notification_service.dart';
+import '../campus/campus_repository.dart';
 import '../enrolment/catalogue_repository.dart';
 import '../enrolment/enrolment_repository.dart';
 import '../enrolment/review_repository.dart';
@@ -41,6 +42,7 @@ class AuthGate extends StatelessWidget {
           papers: SupabasePapersRepository(client),
           profile: SupabaseProfileRepository(client, userId),
           email: session.user.email,
+          campus: SupabaseCampusRepository(client),
           market: SupabaseMarketRepository(client, userId),
           subscriptions: SupabaseSubscriptionRepository(client),
           enrolments: SupabaseEnrolmentRepository(client, userId),

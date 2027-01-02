@@ -6,6 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/language.dart';
 import '../../theme/art.dart';
 import '../../theme/widgets.dart';
+import '../campus/campus_repository.dart';
+import '../campus/delivery.dart';
+import '../campus/form_kit.dart';
 import 'order_repository.dart';
 import '../../theme/app_theme.dart';
 import '../market/market_screen.dart';
@@ -28,7 +31,11 @@ class OrdersScreen extends StatefulWidget {
     required this.repository,
     this.shopId,
     this.cart,
+    this.campus,
   });
+
+  /// For deliveries; the cart's is used when this is not set.
+  final CampusRepository? campus;
 
   /// Lets a student shop and order again from here.
   final CartController? cart;
@@ -51,6 +58,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   String _query = '';
 
   Set<String> _reported = const {};
+  Map<String, OrderDelivery> _deliveries = const {};
+
+  CampusRepository? get _campus => widget.campus ?? widget.cart?.campus;
 
   /// Orders the user has opened or closed, over the default.
   final _open = <String, bool>{};
@@ -58,13 +68,42 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.shopId == null) widget.cart?.onSawOrders?.call();
     _load();
+  }
+
+  Future<void> _loadDeliveries() async {
+    try {
+      final list = await _campus?.orderDeliveries();
+      if (list == null || !mounted) return;
+      final byOrder = <String, OrderDelivery>{};
+      for (final delivery in list) {
+        // A live request wins over an old, declined one.
+        if (delivery.active || !byOrder.containsKey(delivery.orderId)) {
+          byOrder[delivery.orderId] = delivery;
+        }
+      }
+      setState(() => _deliveries = byOrder);
+    } catch (_) {
+      // Orders work without deliveries.
+    }
+  }
+
+  Future<void> _cancelDelivery(OrderDelivery delivery) async {
+    await runWithStatus(
+      context,
+      working: 'Saving',
+      busy: 'Saving…',
+      task: () => _campus!.setDeliveryStatus(delivery.id, 'cancelled'),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _load() async {
     try {
       final orders = await widget.repository.orders(shopId: widget.shopId);
       if (mounted) setState(() => _orders = orders);
+      await _loadDeliveries();
       await _loadReported();
     } catch (_) {
       if (mounted) {
@@ -435,6 +474,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
           onReceipt: () => _receipt(order),
           reported: _reported.contains(order.id),
           onReport: () => _report(order),
+          delivery: _deliveries[order.id],
+          onCancelDelivery: _cancelDelivery,
+          onGetDeliverer:
+              _campus != null &&
+                  order.status == 'accepted' &&
+                  !(_deliveries[order.id]?.active ?? false)
+              ? () => _push(
+                  ChooseDelivererScreen(
+                    repository: _campus!,
+                    orderId: order.id,
+                  ),
+                )
+              : null,
           onReorder:
               !_selling && cart?.catalog != null && !_isActive(order)
               ? () => _reorder(order)
@@ -539,7 +591,14 @@ class _OrderCard extends StatelessWidget {
     required this.onReorder,
     required this.reported,
     required this.onReport,
+    required this.delivery,
+    required this.onCancelDelivery,
+    required this.onGetDeliverer,
   });
+
+  final OrderDelivery? delivery;
+  final ValueChanged<OrderDelivery> onCancelDelivery;
+  final VoidCallback? onGetDeliverer;
 
   final Order order;
   final bool selling;
@@ -656,6 +715,36 @@ class _OrderCard extends StatelessWidget {
                   ],
                 ),
               ],
+              if (delivery case final delivery?) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Icon(Icons.directions_bike_rounded, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${delivery.delivererName} · ₦${delivery.fee}',
+                      ),
+                    ),
+                    StatusPill(delivery.status),
+                  ],
+                ),
+                if (delivery.active)
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if (delivery.delivererPhone case final phone?)
+                        ContactButtons(phone: phone),
+                      if (delivery.mine && delivery.status != 'collected')
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () => onCancelDelivery(delivery),
+                          child: Text(context.tr('Cancel request')),
+                        ),
+                    ],
+                  ),
+              ],
               if (open) ..._details(context),
               const SizedBox(height: 8),
               Wrap(
@@ -672,6 +761,15 @@ class _OrderCard extends StatelessWidget {
                             onPressed: busy ? null : () => onAction(action),
                             child: Text(context.tr(label)),
                           ),
+                  if (onGetDeliverer case final get?)
+                    OutlinedButton.icon(
+                      onPressed: busy ? null : get,
+                      icon: const Icon(
+                        Icons.directions_bike_rounded,
+                        size: 18,
+                      ),
+                      label: Text(context.tr('Get a deliverer')),
+                    ),
                   if (!stopped)
                     TextButton.icon(
                       onPressed: onReceipt,

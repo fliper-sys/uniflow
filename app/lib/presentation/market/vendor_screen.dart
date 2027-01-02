@@ -615,7 +615,18 @@ class _PhotoTile extends StatelessWidget {
               ),
             ),
           ),
-          if (market.cart case final cart? when !soldOut)
+          if (product.isService && market.campus != null)
+            Positioned(
+              right: 6,
+              bottom: 6,
+              child: GlassButton(
+                icon: Icons.event_available_rounded,
+                tooltip: context.tr('Book'),
+                onPressed: () => _book(context, market, product),
+              ),
+            )
+          else if (market.cart case final cart?
+              when !soldOut && !product.isService)
             Positioned(
               right: 6,
               bottom: 6,

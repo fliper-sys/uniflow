@@ -3,8 +3,13 @@ import 'package:flutter/material.dart';
 import '../../l10n/language.dart';
 import '../../theme/cover.dart';
 import '../../theme/photo_avatar.dart';
+import '../../theme/status_sheet.dart';
 import '../../theme/svg_icon.dart';
 import '../../theme/widgets.dart';
+import '../campus/attention.dart';
+import '../campus/booking.dart';
+import '../campus/campus_repository.dart';
+import '../campus/delivery.dart';
 import '../market/share_shop.dart';
 import '../orders/order_repository.dart';
 import '../orders/orders_screen.dart';
@@ -29,7 +34,12 @@ class ShopDashboard extends StatefulWidget {
     required this.onEdit,
     required this.onStock,
     this.error,
+    this.campus,
+    this.attention,
   });
+
+  final CampusRepository? campus;
+  final AttentionController? attention;
 
   final Shop shop;
   final List<ShopProduct> products;
@@ -62,9 +72,44 @@ class _ShopDashboardState extends State<ShopDashboard> {
   Future<void> _push(Widget screen) async {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => screen));
+    await widget.attention?.refresh();
     if (mounted) {
       setState(() => _zones = widget.orders?.zones(widget.shop.id));
     }
+  }
+
+  Future<void> _pickupSpot(CampusRepository campus) async {
+    final spot = TextEditingController();
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('Pickup spot for deliverers')),
+        content: TextField(
+          controller: spot,
+          maxLength: 120,
+          decoration: InputDecoration(
+            labelText: context.tr('Where to collect from you'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.tr('Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.tr('Save')),
+          ),
+        ],
+      ),
+    );
+    if (save != true || spot.text.trim().isEmpty || !mounted) return;
+    await runWithStatus(
+      context,
+      working: 'Saving',
+      busy: 'Saving…',
+      task: () => campus.setPickupSpot(spot.text.trim()),
+    );
   }
 
   void _share() => showShareShop(
@@ -120,6 +165,17 @@ class _ShopDashboardState extends State<ShopDashboard> {
     );
   }
 
+  /// Shows how many orders and bookings are waiting on [child].
+  Widget _badged(Widget child) {
+    final attention = widget.attention;
+    if (attention == null) return child;
+    return ListenableBuilder(
+      listenable: attention,
+      builder: (context, _) =>
+          AttentionBadge(count: attention.value.shop, child: child),
+    );
+  }
+
   Widget _header(BuildContext context) {
     final shop = widget.shop;
     final theme = Theme.of(context);
@@ -168,11 +224,17 @@ class _ShopDashboardState extends State<ShopDashboard> {
                         ),
                       if (orders != null) ...[
                         const SizedBox(width: 6),
-                        GlassButton(
-                          icon: Icons.notifications_rounded,
-                          tooltip: context.tr('Shop orders'),
-                          onPressed: () => _push(
-                            OrdersScreen(repository: orders, shopId: shop.id),
+                        _badged(
+                          GlassButton(
+                            icon: Icons.notifications_rounded,
+                            tooltip: context.tr('Shop orders'),
+                            onPressed: () => _push(
+                              OrdersScreen(
+                                repository: orders,
+                                shopId: shop.id,
+                                campus: widget.campus,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -309,8 +371,13 @@ class _ShopDashboardState extends State<ShopDashboard> {
         MenuTile(
           icon: const SvgIcon('receipt'),
           label: context.tr('Shop orders'),
-          onTap: () =>
-              _push(OrdersScreen(repository: orders, shopId: shop.id)),
+          onTap: () => _push(
+            OrdersScreen(
+              repository: orders,
+              shopId: shop.id,
+              campus: widget.campus,
+            ),
+          ),
         ),
         MenuTile(
           icon: const Icon(Icons.local_shipping_outlined),
@@ -323,6 +390,31 @@ class _ShopDashboardState extends State<ShopDashboard> {
           label: context.tr('Payment options'),
           onTap: () =>
               _push(PaymentScreen(repository: orders, shopId: shop.id)),
+        ),
+      ],
+      if (widget.campus case final campus?) ...[
+        MenuTile(
+          icon: const Icon(Icons.event_note_rounded),
+          label: context.tr('Bookings'),
+          onTap: () =>
+              _push(BookingsScreen(repository: campus, vendorId: shop.id)),
+        ),
+        MenuTile(
+          icon: const Icon(Icons.schedule_rounded),
+          label: context.tr('Opening hours'),
+          onTap: () => _push(
+            OpeningHoursScreen(repository: campus, vendorId: shop.id),
+          ),
+        ),
+        MenuTile(
+          icon: const Icon(Icons.pin_drop_outlined),
+          label: context.tr('Pickup spot for deliverers'),
+          onTap: () => _pickupSpot(campus),
+        ),
+        MenuTile(
+          icon: const Icon(Icons.directions_bike_rounded),
+          label: context.tr('Deliveries'),
+          onTap: () => _push(DeliverScreen(repository: campus)),
         ),
       ],
       MenuTile(
@@ -462,6 +554,8 @@ class _ProductRow extends StatelessWidget {
       child: const Icon(Icons.shopping_bag_outlined),
     );
     final notes = [
+      if (product.isService)
+        '${context.tr('Service')} · ${product.duration ?? 60} min',
       if (!product.published)
         context.tr('Hidden')
       else if (!product.inMarket)

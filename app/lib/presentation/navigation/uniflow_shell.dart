@@ -6,6 +6,11 @@ import '../../theme/svg_icon.dart';
 import '../../theme/theme_controller.dart';
 import '../../theme/widgets.dart';
 import '../airtime/airtime_screen.dart';
+import '../campus/attention.dart';
+import '../campus/booking.dart';
+import '../campus/campus_repository.dart';
+import '../campus/delivery.dart';
+import '../career/career_screen.dart';
 import '../discover/discover_screen.dart';
 import 'floating_nav.dart';
 import '../enrolment/catalogue_repository.dart';
@@ -52,8 +57,10 @@ class UniFlowShell extends StatefulWidget {
     this.shops,
     this.orders,
     this.profile,
+    this.campus,
   });
 
+  final CampusRepository? campus;
   final String? email;
   final Future<void> Function() onSignOut;
   final Future<bool> Function() onEnableNotifications;
@@ -79,9 +86,93 @@ class _UniFlowShellState extends State<UniFlowShell> {
       ? null
       : CartController(widget.orders!, catalog: widget.market);
 
-  void _push(Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  late final AttentionController? _attention = widget.campus == null
+      ? null
+      : AttentionController(widget.campus!);
+
+  Future<void> _push(Widget screen) async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    await _attention?.refresh();
   }
+
+  void _openShop() {
+    final shops = widget.shops;
+    if (shops == null) return;
+    _push(
+      MyShopScreen(
+        repository: shops,
+        orders: widget.orders,
+        campus: widget.campus,
+        attention: _attention,
+      ),
+    );
+  }
+
+  void _openCareer() {
+    final campus = widget.campus;
+    if (campus == null) return;
+    _push(
+      CareerScreen(
+        repository: campus,
+        email: widget.email,
+        onSeen: _attention?.sawCareer,
+      ),
+    );
+  }
+
+  /// The student's own orders, bookings, shop and deliveries.
+  Widget _marketShortcuts() {
+    final campus = widget.campus!;
+    final orders = widget.orders;
+    final attention = _attention!;
+    final counts = attention.value;
+    Widget chip(IconData icon, String label, int count, VoidCallback onTap) =>
+        Padding(
+          padding: const EdgeInsets.only(right: 12, top: 8),
+          child: AttentionBadge(
+            count: count,
+            child: ActionChip(
+              avatar: Icon(icon, size: 16),
+              label: Text(context.tr(label)),
+              onPressed: onTap,
+            ),
+          ),
+        );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          if (orders != null)
+            chip(
+              Icons.receipt_long_rounded,
+              'My orders',
+              counts.purchases,
+              () => _push(OrdersScreen(repository: orders, cart: _cart)),
+            ),
+          chip(Icons.event_note_rounded, 'My bookings', 0, () {
+            attention.sawOrders();
+            _push(BookingsScreen(repository: campus));
+          }),
+          if (widget.shops != null)
+            chip(Icons.storefront_rounded, 'My shop', counts.shop, _openShop),
+          chip(
+            Icons.directions_bike_rounded,
+            'Deliveries',
+            counts.deliveries,
+            () => _push(DeliverScreen(repository: campus)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int _badge(int index) => switch (index) {
+    _marketTab => _attention?.value.market ?? 0,
+    4 => _attention?.value.shop ?? 0,
+    _ => 0,
+  };
 
   static const _marketTab = 3;
 
@@ -137,13 +228,22 @@ class _UniFlowShellState extends State<UniFlowShell> {
       _selectedIndex = _marketTab;
     }
     // Check again when the student returns from the payment page.
-    _lifecycle = AppLifecycleListener(onResume: _loadAccess);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _loadAccess();
+        _attention?.refresh();
+      },
+    );
     _loadAccess();
+    _cart?.campus = widget.campus;
+    _cart?.onSawOrders = _attention?.sawOrders;
+    _attention?.start();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _attention?.dispose();
     _cart?.dispose();
     super.dispose();
   }
@@ -164,7 +264,10 @@ class _UniFlowShellState extends State<UniFlowShell> {
     }
   }
 
-  void _select(int index) => setState(() => _selectedIndex = index);
+  void _select(int index) {
+    setState(() => _selectedIndex = index);
+    _attention?.refresh();
+  }
 
   /// Everything except the profile needs free or paid access.
   Widget _gated(Widget child) {
@@ -205,6 +308,8 @@ class _UniFlowShellState extends State<UniFlowShell> {
         cart: _cart,
         profile: widget.profile,
         market: widget.market,
+        campus: widget.campus,
+        attention: _attention,
         access: access,
         onMembership: subscriptions == null || access == null
             ? null
@@ -233,6 +338,9 @@ class _UniFlowShellState extends State<UniFlowShell> {
         onNavigate: _select,
         onMarket: () => _select(_marketTab),
         onCommunity: _openCommunity,
+        onHustle: widget.shops == null ? null : _openShop,
+        onCareer: widget.campus == null ? null : _openCareer,
+        attention: _attention?.value ?? const Attention(),
         onAirtime: () => _push(const AirtimeScreen()),
         onPapers: papers == null
             ? null
@@ -253,13 +361,20 @@ class _UniFlowShellState extends State<UniFlowShell> {
       _marketTab when market != null => MarketScreen(
         repository: market,
         cart: _cart,
+        shortcuts: widget.campus == null ? null : _marketShortcuts(),
       ),
       _ => _SectionView(destination: _destinations[_selectedIndex]),
     });
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    // Badges change while the app is open.
+    listenable: _attention ?? const AlwaysStoppedAnimation(0),
+    builder: (context, _) => _layout(),
+  );
+
+  Widget _layout() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 900;
@@ -280,6 +395,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
                   destinations: _destinations,
                   selectedIndex: _selectedIndex,
                   onSelected: _select,
+                  badge: _badge,
                 ),
                 Expanded(child: content),
               ],
@@ -298,11 +414,13 @@ class _UniFlowShellState extends State<UniFlowShell> {
                 selected: _selectedIndex,
                 onSelected: _select,
                 items: [
-                  for (final destination in _destinations)
+                  for (final (index, destination) in _destinations.indexed)
                     (
                       label: context.tr(destination.label),
-                      icon: (bool selected) =>
-                          destination.glyph(selected: selected),
+                      icon: (bool selected) => AttentionBadge(
+                        count: _badge(index),
+                        child: destination.glyph(selected: selected),
+                      ),
                     ),
                 ],
               ),
@@ -329,7 +447,12 @@ class _ProfileView extends StatefulWidget {
     required this.profile,
     this.market,
     this.access,
+    this.campus,
+    this.attention,
   });
+
+  final CampusRepository? campus;
+  final AttentionController? attention;
 
   final String? email;
   final Future<void> Function() onSignOut;
@@ -538,6 +661,29 @@ class _ProfileViewState extends State<_ProfileView> {
                     ),
                   ),
                 ),
+              if (widget.campus case final campus?) ...[
+                MenuTile(
+                  icon: const Icon(Icons.event_note_rounded),
+                  label: context.tr('My bookings'),
+                  onTap: () {
+                    widget.attention?.sawOrders();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BookingsScreen(repository: campus),
+                      ),
+                    );
+                  },
+                ),
+                MenuTile(
+                  icon: const Icon(Icons.directions_bike_rounded),
+                  label: context.tr('Deliveries'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DeliverScreen(repository: campus),
+                    ),
+                  ),
+                ),
+              ],
               if (widget.shops case final shops?) ...[
                 MenuTile(
                   icon: const SvgIcon(SvgIcon.shop),
@@ -547,6 +693,8 @@ class _ProfileViewState extends State<_ProfileView> {
                       builder: (_) => MyShopScreen(
                         repository: shops,
                         orders: widget.orders,
+                        campus: widget.campus,
+                        attention: widget.attention,
                       ),
                     ),
                   ),
@@ -657,8 +805,10 @@ class _SideNavigation extends StatelessWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.onSelected,
+    required this.badge,
   });
 
+  final int Function(int index) badge;
   final List<_Destination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -684,6 +834,7 @@ class _SideNavigation extends StatelessWidget {
                 destination: destinations[index],
                 selected: selectedIndex == index,
                 onTap: () => onSelected(index),
+                count: badge(index),
               ),
             const Spacer(),
             Padding(
@@ -705,8 +856,10 @@ class _SideNavItem extends StatelessWidget {
     required this.destination,
     required this.selected,
     required this.onTap,
+    required this.count,
   });
 
+  final int count;
   final _Destination destination;
   final bool selected;
   final VoidCallback onTap;
@@ -732,7 +885,10 @@ class _SideNavItem extends StatelessWidget {
                       size: 20,
                       color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
-                    child: destination.glyph(selected: selected),
+                    child: AttentionBadge(
+                      count: count,
+                      child: destination.glyph(selected: selected),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Text(
