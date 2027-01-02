@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../orders/cart_controller.dart';
+import '../profile/avatar_storage.dart';
 
 class Vendor {
   const Vendor({
@@ -11,12 +12,14 @@ class Vendor {
     required this.name,
     this.bio,
     this.whatsapp,
+    this.photoUrl,
   });
 
   final String id;
   final String name;
   final String? bio;
   final String? whatsapp;
+  final String? photoUrl;
 }
 
 class Product {
@@ -71,6 +74,7 @@ class SupabaseMarketRepository implements MarketRepository {
         .order('created_at', ascending: false);
     // Owners and admins can read hidden shops, so filter them out here.
     final live = (await _client.rpc<List<dynamic>>('live_shop_ids')).toSet();
+    final photos = await _shopPhotos();
     return [
       for (final row in rows)
         if (live.contains((row['vendors'] as Map<String, dynamic>)['id']))
@@ -82,12 +86,30 @@ class SupabaseMarketRepository implements MarketRepository {
           description: row['description'] as String?,
           imageUrl: row['image_url'] as String?,
           discount: row['discount_percent'] as int? ?? 0,
-          vendor: _vendor(row['vendors'] as Map<String, dynamic>),
+          vendor: _vendor(row['vendors'] as Map<String, dynamic>, photos),
         ),
     ];
   }
 
-  Vendor _vendor(Map<String, dynamic> row) => Vendor(
+  /// Asked for separately, so the market still loads on a database that does
+  /// not have shop photos yet.
+  Future<Map<String, String>> _shopPhotos() async {
+    try {
+      final rows = await _client
+          .from('vendors')
+          .select('id, photo_path')
+          .not('photo_path', 'is', null);
+      return {
+        for (final row in rows)
+          row['id'] as String: avatarUrl(_client, row['photo_path'] as String),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Vendor _vendor(Map<String, dynamic> row, Map<String, String> photos) => Vendor(
+    photoUrl: photos[row['id']],
     id: row['id'] as String,
     name: row['name'] as String,
     bio: row['bio'] as String?,

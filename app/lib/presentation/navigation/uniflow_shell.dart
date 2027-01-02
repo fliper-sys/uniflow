@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/language.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
 import '../../theme/svg_icon.dart';
 import '../../theme/theme_controller.dart';
@@ -24,12 +23,17 @@ import '../orders/orders_screen.dart';
 import '../papers/papers_repository.dart';
 import '../papers/papers_screen.dart';
 import '../shop/shop_repository.dart';
+import '../shop/reports_screen.dart';
 import '../shop/shop_screen.dart';
 import '../subscription/subscription_repository.dart';
 import '../subscription/subscription_screen.dart';
 import '../unibot/unibot_repository.dart';
 import '../unibot/unibot_screen.dart';
 import '../../theme/anim.dart';
+import '../../theme/photo_avatar.dart';
+import '../../theme/status_sheet.dart';
+import '../profile/photo_picker.dart';
+import '../profile/profile_repository.dart';
 
 class UniFlowShell extends StatefulWidget {
   const UniFlowShell({
@@ -46,6 +50,7 @@ class UniFlowShell extends StatefulWidget {
     this.papers,
     this.shops,
     this.orders,
+    this.profile,
   });
 
   final String? email;
@@ -60,6 +65,7 @@ class UniFlowShell extends StatefulWidget {
   final PapersRepository? papers;
   final ShopRepository? shops;
   final OrderRepository? orders;
+  final ProfileRepository? profile;
 
   @override
   State<UniFlowShell> createState() => _UniFlowShellState();
@@ -76,19 +82,21 @@ class _UniFlowShellState extends State<UniFlowShell> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
-  void _openMarket() {
-    final market = widget.market;
-    if (market == null) return;
-    _push(
-      Theme(
-        data: AppTheme.market,
-        child: Scaffold(
-          appBar: AppBar(),
-          body: MarketScreen(repository: market, cart: _cart),
-        ),
-      ),
-    );
-  }
+  static const _marketTab = 3;
+
+  /// Home's community shortcut, which has no place in the bar.
+  static const _community = _Destination(
+    'Community',
+    Icons.forum_outlined,
+    'chat_2',
+  );
+
+  void _openCommunity() => _push(
+    Scaffold(
+      appBar: AppBar(),
+      body: const _SectionView(destination: _community),
+    ),
+  );
 
   void _askBot(String service, String prompt) {
     final unibot = widget.unibot;
@@ -112,7 +120,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
     _Destination('Home', Icons.home_rounded, SvgIcon.home),
     _Destination('Discover', Icons.explore_outlined, 'grid_4_2'),
     _Destination('UniBot', Icons.auto_awesome_outlined),
-    _Destination('Community', Icons.forum_outlined, 'chat_2'),
+    _Destination('Market', Icons.storefront_outlined, SvgIcon.shop),
     _Destination('Profile', Icons.person_outline_rounded, SvgIcon.user),
   ];
 
@@ -190,6 +198,7 @@ class _UniFlowShellState extends State<UniFlowShell> {
         shops: widget.shops,
         orders: widget.orders,
         cart: _cart,
+        profile: widget.profile,
         onMembership: subscriptions == null || access == null
             ? null
             : () => Navigator.of(context).push(
@@ -215,7 +224,8 @@ class _UniFlowShellState extends State<UniFlowShell> {
     return _gated(switch (_selectedIndex) {
       0 => HomeDashboard(
         onNavigate: _select,
-        onMarket: market == null ? null : _openMarket,
+        onMarket: () => _select(_marketTab),
+        onCommunity: _openCommunity,
         onAirtime: () => _push(const AirtimeScreen()),
         onPapers: papers == null
             ? null
@@ -227,11 +237,15 @@ class _UniFlowShellState extends State<UniFlowShell> {
       ),
       1 => DiscoverScreen(
         onAskBot: _askBot,
-        onMarket: _openMarket,
+        onMarket: () => _select(_marketTab),
         onAirtime: () => _push(const AirtimeScreen()),
         onPapers: papers == null
             ? null
             : () => _push(PapersScreen(repository: papers, unibot: unibot)),
+      ),
+      _marketTab when market != null => MarketScreen(
+        repository: market,
+        cart: _cart,
       ),
       _ => _SectionView(destination: _destinations[_selectedIndex]),
     });
@@ -266,18 +280,14 @@ class _UniFlowShellState extends State<UniFlowShell> {
           );
         }
 
-        // Discover is black in either theme, so its surroundings are too.
-        final black =
-            _selectedIndex == 1 ||
-            Theme.of(context).brightness == Brightness.dark;
+        final dark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
-          backgroundColor: _selectedIndex == 1 ? AppColors.night : null,
           body: SafeArea(child: content),
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: FloatingNav(
-                dark: black,
+                dark: dark,
                 selected: _selectedIndex,
                 onSelected: _select,
                 items: [
@@ -309,6 +319,7 @@ class _ProfileView extends StatefulWidget {
     required this.shops,
     required this.orders,
     required this.cart,
+    required this.profile,
   });
 
   final String? email;
@@ -321,6 +332,7 @@ class _ProfileView extends StatefulWidget {
   final ShopRepository? shops;
   final OrderRepository? orders;
   final CartController? cart;
+  final ProfileRepository? profile;
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -331,6 +343,46 @@ class _ProfileViewState extends State<_ProfileView> {
   String? _notice;
   late final Future<bool> _isShopAdmin =
       widget.shops?.isAdmin() ?? Future.value(false);
+
+  String? _photoUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPhoto();
+  }
+
+  Future<void> _loadPhoto() async {
+    try {
+      final url = await widget.profile?.photoUrl();
+      if (mounted) setState(() => _photoUrl = url);
+    } catch (error) {
+      debugPrint('Could not load the profile photo: $error');
+    }
+  }
+
+  Future<void> _changePhoto() async {
+    setState(() => _notice = null);
+    try {
+      final photo = await pickPhoto();
+      if (photo == null || !mounted) return;
+      await runWithStatus(
+        context,
+        working: 'Uploading your photo',
+        busy: 'Uploading…',
+        task: () async {
+          await widget.profile!.setPhoto(photo);
+          await _loadPhoto();
+        },
+        successTitle: 'Photo updated',
+        failure: 'We could not upload your photo. Please try again.',
+      );
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _notice = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _notice = 'We could not open that photo.');
+    }
+  }
 
   Future<void> _enableNotifications() async {
     setState(() {
@@ -404,12 +456,15 @@ class _ProfileViewState extends State<_ProfileView> {
                     padding: const EdgeInsets.all(18),
                     child: Row(
                       children: [
-                        CircleAvatar(
-                          radius: 26,
-                          backgroundColor: Theme.of(context).colorScheme.surface,
+                        PhotoAvatar(
+                          url: _photoUrl,
+                          radius: 30,
+                          background: Theme.of(context).colorScheme.surface,
+                          label: context.tr('Change photo'),
+                          onTap: widget.profile == null ? null : _changePhoto,
                           child: SvgIcon(
                             SvgIcon.user,
-                            size: 28,
+                            size: 30,
                             color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
@@ -513,6 +568,20 @@ class _ProfileViewState extends State<_ProfileView> {
                             MaterialPageRoute<void>(
                               builder: (_) =>
                                   ShopApplicationsScreen(repository: shops),
+                            ),
+                          ),
+                        ),
+                ),
+                FutureBuilder<bool>(
+                  future: _isShopAdmin,
+                  builder: (context, snapshot) => snapshot.data != true
+                      ? const SizedBox.shrink()
+                      : MenuTile(
+                          icon: const Icon(Icons.flag_outlined),
+                          label: 'Reports',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ReportsScreen(repository: shops),
                             ),
                           ),
                         ),
@@ -739,7 +808,9 @@ class _Wordmark extends StatelessWidget {
       children: [
         const BrandLogo(),
         const SizedBox(width: 10),
-        const Wordmark(),
+        const Flexible(
+          child: FittedBox(fit: BoxFit.scaleDown, child: Wordmark()),
+        ),
       ],
     );
   }

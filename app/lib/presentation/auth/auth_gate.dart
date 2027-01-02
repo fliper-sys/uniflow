@@ -10,6 +10,7 @@ import '../market/market_repository.dart';
 import '../navigation/uniflow_shell.dart';
 import '../orders/order_repository.dart';
 import '../papers/papers_repository.dart';
+import '../profile/profile_repository.dart';
 import '../shop/shop_repository.dart';
 import '../subscription/subscription_repository.dart';
 import '../unibot/unibot_repository.dart';
@@ -38,6 +39,7 @@ class AuthGate extends StatelessWidget {
           shops: SupabaseShopRepository(client, userId),
           unibot: SupabaseUniBotRepository(client),
           papers: SupabasePapersRepository(client),
+          profile: SupabaseProfileRepository(client, userId),
           email: session.user.email,
           market: SupabaseMarketRepository(client, userId),
           subscriptions: SupabaseSubscriptionRepository(client),

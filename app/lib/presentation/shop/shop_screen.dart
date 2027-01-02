@@ -12,6 +12,9 @@ import 'shop_repository.dart';
 import '../../theme/art.dart';
 import '../../theme/status_sheet.dart';
 import '../../theme/anim.dart';
+import '../../theme/photo_avatar.dart';
+import '../../theme/svg_icon.dart';
+import '../profile/photo_picker.dart';
 
 /// Turns a local number such as 0801... into the 234801... form WhatsApp needs.
 String? whatsappNumber(String input) {
@@ -37,10 +40,16 @@ class _MyShopScreenState extends State<MyShopScreen> {
   final _name = TextEditingController();
   final _bio = TextEditingController();
   final _whatsapp = TextEditingController();
+  final _fullName = TextEditingController();
+  final _studentNumber = TextEditingController();
+  final _department = TextEditingController();
+  final _level = TextEditingController();
+  Photo? _idCard;
 
   bool _loading = true;
   bool _busy = false;
   String? _error;
+  String? _formError;
   Shop? _shop;
   List<Option> _institutions = const [];
   String? _institutionId;
@@ -57,6 +66,10 @@ class _MyShopScreenState extends State<MyShopScreen> {
     _name.dispose();
     _bio.dispose();
     _whatsapp.dispose();
+    _fullName.dispose();
+    _studentNumber.dispose();
+    _department.dispose();
+    _level.dispose();
     super.dispose();
   }
 
@@ -69,10 +82,16 @@ class _MyShopScreenState extends State<MyShopScreen> {
         institutions = await widget.repository.institutions();
       } else if (shop.status == 'approved') {
         products = await widget.repository.products(shop.id);
-      } else if (shop.status == 'rejected') {
+      } else if (shop.status == 'rejected' || shop.needsDetails) {
         _name.text = shop.name;
         _bio.text = shop.bio ?? '';
         _whatsapp.text = shop.whatsapp ?? '';
+        if (shop.applicant case final applicant?) {
+          _fullName.text = applicant.fullName;
+          _studentNumber.text = applicant.studentNumber;
+          _department.text = applicant.department;
+          _level.text = applicant.level;
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -120,20 +139,134 @@ class _MyShopScreenState extends State<MyShopScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Future<void> _changePhoto() async {
+    setState(() => _error = null);
+    try {
+      final photo = await pickPhoto();
+      if (photo == null || !mounted) return;
+      await _run(
+        () => widget.repository.setShopPhoto(photo),
+        working: 'Uploading your photo',
+        busy: 'Uploading…',
+        successTitle: 'Photo updated',
+      );
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'We could not open that photo.');
+    }
+  }
+
+  Widget _shopPhoto(Shop shop) => Center(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PhotoAvatar(
+        url: shop.photoUrl,
+        radius: 44,
+        label: context.tr('Change shop photo'),
+        onTap: _busy ? null : _changePhoto,
+        child: const SvgIcon(SvgIcon.shop, size: 36),
+      ),
+    ),
+  );
+
+  Future<void> _pickIdCard() async {
+    setState(() => _formError = null);
+    try {
+      // Larger than other photos, so the writing on the card stays readable.
+      final photo = await pickPhoto(maxWidth: 1600);
+      if (photo != null && mounted) setState(() => _idCard = photo);
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _formError = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _formError = 'We could not open that photo.');
+    }
+  }
+
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    if (_idCard == null && _shop?.applicant == null) {
+      setState(() => _formError = 'Add a photo of your student ID card.');
+      return;
+    }
     final name = _name.text.trim();
     final bio = _bio.text.trim();
     final number = whatsappNumber(_whatsapp.text)!;
+    final details = Applicant(
+      fullName: _fullName.text.trim(),
+      studentNumber: _studentNumber.text.trim(),
+      department: _department.text.trim(),
+      level: _level.text.trim(),
+    );
     await _run(
-      () => _shop == null
-          ? widget.repository.apply(_institutionId!, name, bio, number)
-          : widget.repository.updateShop(name, bio, number),
+      () => widget.repository.apply(
+        _institutionId,
+        name,
+        bio,
+        number,
+        details,
+        _idCard,
+      ),
       working: 'Sending your application',
       busy: 'Sending…',
       successTitle: 'Application sent',
       successMessage: 'Your shop will open once it is approved.',
     );
+  }
+
+  List<Widget> _studentFields(Shop? shop) {
+    Widget field(TextEditingController controller, String label, int max) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: TextFormField(
+            controller: controller,
+            maxLength: max,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: context.tr(label),
+              counterText: '',
+            ),
+            validator: (value) => (value?.trim().isEmpty ?? true)
+                ? context.tr('Required')
+                : null,
+          ),
+        );
+    final chosen = _idCard != null;
+    return [
+      Text(
+        context.tr('Your student details'),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      Text(context.tr('Only you and your school admins can see these.')),
+      const SizedBox(height: 12),
+      field(_fullName, 'Full name', 80),
+      field(_studentNumber, 'Student ID or matric number', 40),
+      field(_department, 'Department or programme', 80),
+      field(_level, 'Level (for example ND1)', 20),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : _pickIdCard,
+        icon: Icon(
+          chosen ? Icons.check_circle_rounded : Icons.badge_outlined,
+        ),
+        label: Text(
+          context.tr(
+            chosen
+                ? 'ID card added. Tap to change'
+                : shop?.applicant != null
+                ? 'Replace ID card photo'
+                : 'Add student ID card photo',
+          ),
+        ),
+      ),
+      if (chosen)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.memory(_idCard!.bytes, height: 140, fit: BoxFit.cover),
+          ),
+        ),
+    ];
   }
 
   Future<void> _pay(int months) async {
@@ -214,7 +347,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
   List<Widget> _content(BuildContext context) {
     final shop = _shop;
     final titles = Theme.of(context).textTheme;
-    if (shop == null || shop.status == 'rejected') {
+    if (shop == null || shop.status == 'rejected' || shop.needsDetails) {
       return [
         const Center(child: Motion(Anim.rocket, height: 150, times: 2)),
         Text(context.tr('Open your shop'), style: titles.headlineMedium),
@@ -223,6 +356,8 @@ class _MyShopScreenState extends State<MyShopScreen> {
           context.tr(
             shop == null
                 ? 'Free for 2 weeks after approval, then ₦300 a month.'
+                : shop.needsDetails
+                ? 'Add your student details so your shop can be approved.'
                 : 'Your shop was not approved. Update it and send it again.',
           ),
         ),
@@ -260,6 +395,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
                     ? context.tr('Required')
                     : null,
               ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _bio,
                 maxLength: 200,
@@ -267,6 +403,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
                   labelText: context.tr('What do you sell?'),
                 ),
               ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _whatsapp,
                 keyboardType: TextInputType.phone,
@@ -278,6 +415,15 @@ class _MyShopScreenState extends State<MyShopScreen> {
                     : null,
               ),
               const SizedBox(height: 20),
+              ..._studentFields(shop),
+              const SizedBox(height: 20),
+              if (_formError case final message?) ...[
+                Text(
+                  context.tr(message),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                const SizedBox(height: 8),
+              ],
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: Text(context.tr('Send application')),
@@ -289,6 +435,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
     }
     if (shop.status != 'approved') {
       return [
+        _shopPhoto(shop),
         if (shop.status == 'pending')
           const Center(child: Motion(Anim.teamwork, height: 220, times: 2)),
         Text(shop.name, style: titles.headlineMedium),
@@ -306,6 +453,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
     final paid = shop.paidUntil;
     final until = paid ?? shop.trialEndsAt;
     return [
+      _shopPhoto(shop),
       Text(shop.name, style: titles.headlineMedium),
       const SizedBox(height: 8),
       Text(
@@ -330,6 +478,30 @@ class _MyShopScreenState extends State<MyShopScreen> {
       ),
       TextButton(onPressed: _load, child: Text(context.tr('I have paid, refresh'))),
       if (widget.orders case final orders?) ...[
+        FutureBuilder<List<DeliveryZone>>(
+          future: orders.zones(shop.id),
+          builder: (context, snapshot) {
+            if (snapshot.data?.isEmpty != true) return const SizedBox.shrink();
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.local_shipping_outlined),
+                title: Text(
+                  context.tr('Students cannot order yet. Add a delivery area.'),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ZonesScreen(repository: orders, shopId: shop.id),
+                    ),
+                  );
+                  if (mounted) setState(() {});
+                },
+              ),
+            );
+          },
+        ),
         const Divider(height: 32),
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).push(
@@ -510,6 +682,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                   ? context.tr('Required')
                   : null,
             ),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _price,
               keyboardType: TextInputType.number,
@@ -521,6 +694,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                     : null;
               },
             ),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _discount,
               keyboardType: TextInputType.number,
@@ -536,6 +710,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                     : context.tr('Enter 0 to 90');
               },
             ),
+            const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
@@ -546,6 +721,7 @@ class _ProductDialogState extends State<_ProductDialog> {
               ],
               onChanged: (value) => _category = value ?? 'Other',
             ),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _description,
               maxLength: 500,
@@ -634,32 +810,111 @@ class _ShopApplicationsScreenState extends State<ShopApplicationsScreen> {
                 if (_error != null) Text(_error!),
                 if (shops.isEmpty) const Text('No applications are waiting.'),
                 for (final shop in shops)
-                  Card(
-                    child: ListTile(
-                      title: Text(shop.name),
-                      subtitle: Text(
-                        [?shop.bio, ?shop.whatsapp].join('\n'),
-                      ),
-                      trailing: Wrap(
-                        children: [
-                          IconButton(
-                            tooltip: 'Approve',
-                            onPressed: _busy ? null : () => _review(shop, true),
-                            icon: const Icon(Icons.check_rounded),
-                          ),
-                          IconButton(
-                            tooltip: 'Reject',
-                            onPressed: _busy
-                                ? null
-                                : () => _review(shop, false),
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                        ],
-                      ),
-                    ),
+                  _ApplicationCard(
+                    shop: shop,
+                    busy: _busy,
+                    onReview: (approve) => _review(shop, approve),
                   ),
               ],
             ),
+    );
+  }
+}
+
+/// One application: the shop asked for and who is asking.
+class _ApplicationCard extends StatelessWidget {
+  const _ApplicationCard({
+    required this.shop,
+    required this.busy,
+    required this.onReview,
+  });
+
+  final Shop shop;
+  final bool busy;
+  final ValueChanged<bool> onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final applicant = shop.applicant;
+    final card = applicant?.idCardUrl;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(shop.name, style: theme.textTheme.titleLarge),
+            if (shop.bio case final bio?) Text(bio),
+            if (shop.whatsapp case final number?) Text('WhatsApp: $number'),
+            const Divider(height: 24),
+            if (applicant == null)
+              Text(
+                'No student details yet. The student is asked for them under '
+                'My shop.',
+                style: TextStyle(color: theme.colorScheme.error),
+              )
+            else ...[
+              SelectableText(
+                'Name: ${applicant.fullName}\n'
+                'Student ID: ${applicant.studentNumber}\n'
+                'Department: ${applicant.department}\n'
+                'Level: ${applicant.level}',
+              ),
+              const SizedBox(height: 12),
+              if (card == null)
+                const Text('The ID card photo could not be loaded.')
+              else
+                GestureDetector(
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (context) => Dialog(
+                      child: InteractiveViewer(
+                        maxScale: 5,
+                        child: Image.network(card),
+                      ),
+                    ),
+                  ),
+                  child: Semantics(
+                    button: true,
+                    label: 'View student ID card',
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.network(
+                        card,
+                        height: 180,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Text(
+                          'The ID card photo could not be loaded.',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => onReview(false),
+                  icon: const Icon(Icons.close_rounded),
+                  label: const Text('Reject'),
+                ),
+                const SizedBox(width: 10),
+                FilledButton.icon(
+                  onPressed: busy || applicant == null
+                      ? null
+                      : () => onReview(true),
+                  icon: const Icon(Icons.check_rounded),
+                  label: const Text('Approve'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

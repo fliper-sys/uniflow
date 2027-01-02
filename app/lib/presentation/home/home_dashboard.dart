@@ -17,12 +17,14 @@ class HomeDashboard extends StatelessWidget {
     this.onAirtime,
     this.onPapers,
     this.onMarket,
+    this.onCommunity,
   });
 
   final ValueChanged<int> onNavigate;
   final VoidCallback? onAirtime;
   final VoidCallback? onPapers;
   final VoidCallback? onMarket;
+  final VoidCallback? onCommunity;
 
   void _market() {
     final open = onMarket;
@@ -166,6 +168,7 @@ class HomeDashboard extends StatelessWidget {
           modules: _modules,
           onNavigate: onNavigate,
           onMarket: _market,
+          onCommunity: onCommunity,
         ),
                       const SizedBox(height: 24),
                       _tools(context),
@@ -232,6 +235,7 @@ class HomeDashboard extends StatelessWidget {
           modules: _modules,
           onNavigate: onNavigate,
           onMarket: _market,
+          onCommunity: onCommunity,
         ),
         const SizedBox(height: 24),
         _tools(context),
@@ -463,11 +467,13 @@ class _ModuleGrid extends StatelessWidget {
     required this.modules,
     required this.onNavigate,
     required this.onMarket,
+    required this.onCommunity,
   });
 
   final List<_CampusModule> modules;
   final ValueChanged<int> onNavigate;
   final VoidCallback onMarket;
+  final VoidCallback? onCommunity;
 
   @override
   Widget build(BuildContext context) {
@@ -490,6 +496,9 @@ class _ModuleGrid extends StatelessWidget {
                           tall: (i ~/ columns + column).isEven,
                           onTap: modules[i].name == 'UniMarket'
                               ? onMarket
+                              : modules[i].name == 'UniConnect' &&
+                                    onCommunity != null
+                              ? onCommunity!
                               : () => onNavigate(modules[i].destinationIndex),
                         ),
                       ),

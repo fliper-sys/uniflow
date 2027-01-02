@@ -109,6 +109,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
                       ? context.tr('Required')
                       : null,
                 ),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _fee,
                   keyboardType: TextInputType.number,
@@ -117,6 +118,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
                   ),
                   validator: (value) => _number(value, 0, 1000000),
                 ),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _hours,
                   keyboardType: TextInputType.number,

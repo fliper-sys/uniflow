@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/language.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/art.dart';
+import '../../theme/photo_avatar.dart';
 import '../../theme/svg_icon.dart';
 import '../../theme/widgets.dart';
 import '../orders/cart_controller.dart';
@@ -41,10 +42,10 @@ class _MarketScreenState extends State<MarketScreen> {
   @override
   Widget build(BuildContext context) {
     return Theme(
-      data: AppTheme.market,
+      data: AppTheme.marketOf(context),
       child: Builder(
         builder: (context) => Material(
-          color: AppColors.night,
+          color: Theme.of(context).scaffoldBackgroundColor,
           child: ListenableBuilder(
             listenable: _market,
             builder: (context, _) => _body(context),
@@ -106,9 +107,9 @@ class _MarketScreenState extends State<MarketScreen> {
               tooltip: context.tr('Low price first'),
               isSelected: _cheapestFirst,
               icon: const Icon(Icons.swap_vert_rounded),
-              selectedIcon: const Icon(
+              selectedIcon: Icon(
                 Icons.swap_vert_circle_rounded,
-                color: AppColors.lime,
+                color: Theme.of(context).colorScheme.primary,
               ),
               onPressed: () =>
                   setState(() => _cheapestFirst = !_cheapestFirst),
@@ -148,9 +149,7 @@ class _MarketScreenState extends State<MarketScreen> {
         const SizedBox(height: 16),
         Text(
           context.tr('Picks from every shop'),
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: Colors.white,
-          ),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 10),
         ProductGrid(market: _market, products: shown),
@@ -167,8 +166,11 @@ class _Banner extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.nightCard, AppColors.moss],
+        gradient: LinearGradient(
+          colors: [
+            Theme.of(context).cardTheme.color ?? Theme.of(context).colorScheme.surface,
+            Theme.of(context).colorScheme.secondaryContainer,
+          ],
         ),
         borderRadius: BorderRadius.circular(24),
       ),
@@ -184,8 +186,8 @@ class _Banner extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 24, 130, 24),
             child: Text(
               context.tr('Shop from\nyour campus'),
-              style: const TextStyle(
-                color: AppColors.lime,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 height: 1.15,
@@ -215,13 +217,13 @@ class _ShopBubble extends StatelessWidget {
           width: 76,
           child: Column(
             children: [
-              CircleAvatar(
+              PhotoAvatar(
+                url: vendor.photoUrl,
                 radius: 24,
-                backgroundColor: AppColors.moss,
                 child: Text(
                   vendor.name.characters.take(1).toString().toUpperCase(),
-                  style: const TextStyle(
-                    color: AppColors.lime,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -400,7 +402,10 @@ class _ProductCard extends StatelessWidget {
                   Text(
                     product.category,
                     maxLines: 1,
-                    style: const TextStyle(color: AppColors.lime, fontSize: 11),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontSize: 11,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -413,8 +418,12 @@ class _ProductCard extends StatelessWidget {
                             tooltip: context.tr('Add to cart'),
                             padding: EdgeInsets.zero,
                             style: IconButton.styleFrom(
-                              backgroundColor: AppColors.lime,
-                              foregroundColor: AppColors.night,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onPrimary,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             onPressed: () {
@@ -458,14 +467,20 @@ class _ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final placeholder = DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: RadialGradient(
           radius: .9,
-          colors: [Color(0xFF33503A), AppColors.nightCard],
+          colors: [
+            theme.colorScheme.secondaryContainer,
+            theme.cardTheme.color ?? theme.colorScheme.surface,
+          ],
         ),
       ),
-      child: Center(child: Icon(_icon, size: 52, color: AppColors.lime)),
+      child: Center(
+        child: Icon(_icon, size: 52, color: theme.colorScheme.primary),
+      ),
     );
     final address = product.imageUrl;
     if (address == null) return placeholder;
@@ -588,7 +603,7 @@ class _MarketPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Theme(
-      data: AppTheme.market,
+      data: AppTheme.marketOf(context),
       child: Scaffold(
         appBar: AppBar(title: Text(title)),
         body: Center(
@@ -630,8 +645,8 @@ class ProductScreen extends StatelessWidget {
               child: Builder(
                 builder: (context) => FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.lime,
-                    foregroundColor: AppColors.night,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   ),
                   icon: const SvgIcon(SvgIcon.cart, size: 20),
                   onPressed: () {
@@ -655,7 +670,7 @@ class ProductScreen extends StatelessWidget {
         ],
       );
     return Theme(
-      data: AppTheme.market,
+      data: AppTheme.marketOf(context),
       child: Builder(
         builder: (context) => Scaffold(
           extendBodyBehindAppBar: true,
@@ -692,9 +707,9 @@ class ProductScreen extends StatelessWidget {
                     offset: const Offset(0, -32),
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(22, 26, 22, 8),
-                      decoration: const BoxDecoration(
-                        color: AppColors.night,
-                        borderRadius: BorderRadius.vertical(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(32),
                         ),
                       ),
@@ -703,13 +718,14 @@ class ProductScreen extends StatelessWidget {
                           Text(
                             product.name,
                             textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.headlineMedium
-                                ?.copyWith(color: Colors.white),
+                            style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           const SizedBox(height: 4),
                           Text(
                             product.category,
-                            style: const TextStyle(color: AppColors.lime),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                           const SizedBox(height: 10),
                           PriceText(product, size: 28),
@@ -718,12 +734,16 @@ class ProductScreen extends StatelessWidget {
                             Text(
                               product.description!,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.white70),
+                              style: TextStyle(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                           const SizedBox(height: 20),
                           SoftCard(
-                            color: AppColors.nightCard,
+                            color: Theme.of(context).cardTheme.color,
                             padding: const EdgeInsets.all(14),
                             onTap: () => _open(
                               context,
@@ -734,15 +754,15 @@ class ProductScreen extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                const SvgIcon(
-                                  SvgIcon.shop,
-                                  color: AppColors.lime,
+                                PhotoAvatar(
+                                  url: product.vendor.photoUrl,
+                                  radius: 18,
+                                  child: const SvgIcon(SvgIcon.shop, size: 18),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
                                     product.vendor.name,
-                                    style: const TextStyle(color: Colors.white),
                                   ),
                                 ),
                                 const Icon(Icons.chevron_right_rounded),
@@ -792,17 +812,24 @@ class _VendorScreenState extends State<VendorScreen> {
     return _MarketPage(
       title: vendor.name,
       children: [
-        const CircleAvatar(
-          radius: 36,
-          backgroundColor: AppColors.moss,
-          child: SvgIcon(SvgIcon.shop, size: 32, color: AppColors.lime),
+        // The market theme starts below here, so take its colours from it.
+        Center(
+          child: PhotoAvatar(
+            url: vendor.photoUrl,
+            radius: 40,
+            background: AppTheme.marketOf(context).colorScheme.secondaryContainer,
+            child: SvgIcon(
+              SvgIcon.shop,
+              size: 32,
+              color: AppTheme.marketOf(context).colorScheme.primary,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         if (vendor.bio != null)
           Text(
             vendor.bio!,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white70),
           ),
         const SizedBox(height: 16),
         // Built under the dark market theme, not the caller's theme.

@@ -328,6 +328,7 @@ class _ProgrammeDialogState extends State<_ProgrammeDialog> {
               validator: (value) =>
                   value == null || value.trim().isEmpty ? 'Enter a name' : null,
             ),
+            const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Category'),

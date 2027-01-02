@@ -22,7 +22,7 @@ class FloatingNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final middle = items.length ~/ 2;
-    final bar = dark ? const Color(0xFF1E1E1E) : AppColors.green;
+    final bar = dark ? const Color(0xFF243129) : AppColors.green;
     final accent = dark ? AppColors.zing : AppColors.canvas;
     return SizedBox(
       height: 86,

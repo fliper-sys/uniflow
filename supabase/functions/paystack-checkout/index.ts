@@ -23,11 +23,13 @@ Deno.serve(async (request) => {
 
   const { months, kind } = await request.json().catch(() => ({}));
   const shop = kind === "shop";
-  const plans = shop ? [1, 6, 12] : [6, 12];
+  const plans = [1, 6, 12];
   if (!plans.includes(months)) return reply({ error: "Choose a valid plan" }, 400);
 
   // The price is decided here, never by the app.
-  const amount = months * (shop ? 300 : 200) * 100;
+  // Students pay NGN 260 for one month, or NGN 200 a month on longer plans.
+  const naira = shop ? months * 300 : months === 1 ? 260 : months * 200;
+  const amount = naira * 100;
   const reference = `${shop ? "shop" : "uf"}-${crypto.randomUUID()}`;
   let row: Record<string, unknown> = { user_id: user.id };
   if (shop) {
