@@ -38,10 +38,11 @@ class CartController extends ChangeNotifier {
   );
 
   void setQuantity(Product product, int quantity) {
-    if (quantity <= 0) {
+    final most = (product.stock ?? 50).clamp(0, 50);
+    if (quantity <= 0 || most == 0) {
       _items.remove(product.id);
     } else {
-      _items[product.id] = CartItem(product, quantity.clamp(1, 50));
+      _items[product.id] = CartItem(product, quantity.clamp(1, most));
     }
     notifyListeners();
   }

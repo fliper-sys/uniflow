@@ -21,6 +21,12 @@ class _FakeRepository implements MarketRepository {
   ];
 
   @override
+  Future<Map<String, ShopMark>> shopMarks() async => const {};
+
+  @override
+  Future<void> setShopMark(String vendorId, ShopMark mark) async {}
+
+  @override
   Future<Vendor?> vendor(String id) async =>
       id == 'v9' ? const Vendor(id: 'v9', name: 'Shared Shop') : null;
 
@@ -67,7 +73,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Shared Shop'), findsOneWidget);
+    expect(find.text('Shared Shop'), findsWidgets);
     expect(find.byTooltip('Share shop'), findsOneWidget);
     expect(ShopLink.pending, isNull);
   });

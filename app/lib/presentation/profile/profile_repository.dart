@@ -7,6 +7,7 @@ abstract interface class ProfileRepository {
   /// The address of the user's picture, or null if they have none.
   Future<String?> photoUrl();
   Future<void> setPhoto(Photo photo);
+  Future<String?> displayName();
 }
 
 class SupabaseProfileRepository implements ProfileRepository {
@@ -28,6 +29,16 @@ class SupabaseProfileRepository implements ProfileRepository {
   Future<String?> photoUrl() async {
     final path = await _path();
     return path == null ? null : avatarUrl(_client, path);
+  }
+
+  @override
+  Future<String?> displayName() async {
+    final row = await _client
+        .from('profiles')
+        .select('display_name')
+        .eq('id', _userId)
+        .maybeSingle();
+    return row?['display_name'] as String?;
   }
 
   @override

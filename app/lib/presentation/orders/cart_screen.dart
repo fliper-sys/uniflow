@@ -187,7 +187,7 @@ class _VendorOrderState extends State<_VendorOrder> {
       successMessage: 'The vendor can see it now. You pay them directly.',
       actionLabel: 'Track my order',
       failure:
-          'We could not send the order. Check your connection and My orders before trying again.',
+          'We could not send the order. An item may have sold out. Check My orders before trying again.',
     );
     if (outcome == StatusOutcome.action) onPlaced();
     if (mounted) setState(() => _busy = false);

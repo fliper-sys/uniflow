@@ -91,6 +91,10 @@ class ShopProduct {
     this.imageUrl,
     this.published = true,
     this.discount = 0,
+    this.stock,
+    this.inMarket = true,
+    this.stockEdited = false,
+    this.marketEdited = false,
   });
 
   final String? id;
@@ -101,6 +105,16 @@ class ShopProduct {
   final String? imageUrl;
   final bool published;
   final int discount;
+
+  /// Units left, or null when the vendor does not count them.
+  final int? stock;
+
+  /// Whether it appears on the market screen, or only on the shop page.
+  final bool inMarket;
+
+  /// Set when saving should change [stock] or [inMarket].
+  final bool stockEdited;
+  final bool marketEdited;
 }
 
 class Photo {
@@ -126,6 +140,8 @@ abstract interface class ShopRepository {
     Photo? idCard,
   );
   Future<void> setShopPhoto(Photo photo);
+  Future<void> updateShop(String name, String bio, String whatsapp);
+  Future<void> adjustStock(String productId, int change);
   Future<List<ShopProduct>> products(String shopId);
   Future<void> saveProduct(String shopId, ShopProduct product, Photo? photo);
   Future<void> deleteProduct(String productId);
@@ -298,7 +314,37 @@ class SupabaseShopRepository implements ShopRepository {
   }
 
   @override
+  Future<void> updateShop(String name, String bio, String whatsapp) async {
+    await _client.rpc<void>(
+      'update_my_shop',
+      params: {'shop_name': name, 'shop_bio': bio, 'shop_whatsapp': whatsapp},
+    );
+  }
+
+  @override
+  Future<void> adjustStock(String productId, int change) async {
+    await _client.rpc<void>(
+      'adjust_stock',
+      params: {'target': productId, 'change': change},
+    );
+  }
+
+  /// Asked for separately, so products still load on a database without these.
+  Future<Map<String, Map<String, dynamic>>> _extras(String shopId) async {
+    try {
+      final rows = await _client
+          .from('products')
+          .select('id, stock, in_market')
+          .eq('vendor_id', shopId);
+      return {for (final row in rows) row['id'] as String: row};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  @override
   Future<List<ShopProduct>> products(String shopId) async {
+    final extras = await _extras(shopId);
     final rows = await _client
         .from('products')
         .select('id, name, category, price_naira, description, image_url, status, discount_percent')
@@ -315,6 +361,8 @@ class SupabaseShopRepository implements ShopRepository {
           imageUrl: row['image_url'] as String?,
           published: row['status'] == 'active',
           discount: row['discount_percent'] as int? ?? 0,
+          stock: extras[row['id']]?['stock'] as int?,
+          inMarket: extras[row['id']]?['in_market'] as bool? ?? true,
         ),
     ];
   }
@@ -350,6 +398,8 @@ class SupabaseShopRepository implements ShopRepository {
       'description': product.description,
       'image_url': imageUrl,
       'status': product.published ? 'active' : 'draft',
+      if (product.stockEdited) 'stock': product.stock,
+      if (product.marketEdited) 'in_market': product.inMarket,
     };
     final id = product.id;
     if (id == null) {

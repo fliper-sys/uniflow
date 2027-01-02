@@ -44,7 +44,7 @@ class _FakeRepository implements OrderRepository {
   }
 
   @override
-  Future<List<Order>> orders({String? shopId}) async => const [];
+  Future<List<Order>> orders({String? shopId, int limit = 100}) async => const [];
 
   @override
   Future<void> addZone(String v, String n, int fee, int hours) async {}

@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import '../enrolment/enrolment_repository.dart';
-import '../market/share_shop.dart';
 import '../orders/order_repository.dart';
-import '../orders/orders_screen.dart';
-import '../orders/payment_screen.dart';
-import '../orders/zones_screen.dart';
+import 'product_editor.dart';
+import 'shop_dashboard.dart';
 import 'shop_repository.dart';
 import '../../theme/art.dart';
 import '../../theme/status_sheet.dart';
@@ -283,17 +280,55 @@ class _MyShopScreenState extends State<MyShopScreen> {
     );
   }
 
-  Future<void> _edit([ShopProduct? product]) async {
+  Future<void> _edit(ShopProduct? product) async {
     final shop = _shop!;
-    final result = await showDialog<(ShopProduct, Photo?)>(
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute<ProductEdit>(
+        builder: (_) => ProductEditor(product: product),
+      ),
+    );
+    if (result == null || !mounted) return;
+    final edited = result.product;
+    if (edited == null) {
+      await _delete(product!);
+      return;
+    }
+    await _run(
+      () => widget.repository.saveProduct(shop.id, edited, result.photo),
+      successTitle: 'Saved',
+    );
+  }
+
+  Future<void> _details() async {
+    final result = await showModalBottomSheet<(String, String, String)>(
       context: context,
-      builder: (_) => _ProductDialog(product: product),
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => _DetailsSheet(shop: _shop!),
     );
     if (result == null || !mounted) return;
     await _run(
-      () => widget.repository.saveProduct(shop.id, result.$1, result.$2),
+      () => widget.repository.updateShop(result.$1, result.$2, result.$3),
       successTitle: 'Saved',
     );
+  }
+
+  Future<void> _adjust(ShopProduct product, int change) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.adjustStock(product.id!, change);
+      final products = await widget.repository.products(_shop!.id);
+      if (mounted) setState(() => _products = products);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'That did not work. Please try again.');
+      }
+    }
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _delete(ShopProduct product) async {
@@ -320,6 +355,29 @@ class _MyShopScreenState extends State<MyShopScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final approved = _shop;
+    if (!_loading && approved != null && approved.status == 'approved') {
+      return Scaffold(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ShopDashboard(
+              shop: approved,
+              products: _products,
+              orders: widget.orders,
+              busy: _busy,
+              error: _error,
+              onRefresh: _load,
+              onPhoto: _changePhoto,
+              onPay: _pay,
+              onDetails: _details,
+              onEdit: _edit,
+              onStock: _adjust,
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('My shop'))),
       body: _loading
@@ -451,317 +509,97 @@ class _MyShopScreenState extends State<MyShopScreen> {
       ];
     }
 
-    final paid = shop.paidUntil;
-    final until = paid ?? shop.trialEndsAt;
-    return [
-      _shopPhoto(shop),
-      Text(shop.name, style: titles.headlineMedium),
-      const SizedBox(height: 8),
-      Text(
-        shop.live && until != null
-            ? '${context.tr(paid == null ? 'Free until' : 'Paid until')} '
-                  '${until.day}/${until.month}/${until.year}'
-            : context.tr('Your shop is hidden. Pay to show it again.'),
-      ),
-      if (shop.live) ...[
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: () => showShareShop(
-              context,
-              shopId: shop.id,
-              name: shop.name,
-              photoUrl: shop.photoUrl,
-            ),
-            icon: const Icon(Icons.share_rounded, size: 18),
-            label: Text(context.tr('Share my shop')),
-          ),
-        ),
-      ],
-      const SizedBox(height: 12),
-      Text(context.tr('₦300 a month')),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final months in const [1, 6, 12])
-            OutlinedButton(
-              onPressed: _busy ? null : () => _pay(months),
-              child: Text(
-                '$months ${context.tr('months')} · ₦${months * 300}',
-              ),
-            ),
-        ],
-      ),
-      TextButton(onPressed: _load, child: Text(context.tr('I have paid, refresh'))),
-      if (widget.orders case final orders?) ...[
-        FutureBuilder<List<DeliveryZone>>(
-          future: orders.zones(shop.id),
-          builder: (context, snapshot) {
-            if (snapshot.data?.isEmpty != true) return const SizedBox.shrink();
-            return Card(
-              child: ListTile(
-                leading: const Icon(Icons.local_shipping_outlined),
-                title: Text(
-                  context.tr('Students cannot order yet. Add a delivery area.'),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          ZonesScreen(repository: orders, shopId: shop.id),
-                    ),
-                  );
-                  if (mounted) setState(() {});
-                },
-              ),
-            );
-          },
-        ),
-        const Divider(height: 32),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  OrdersScreen(repository: orders, shopId: shop.id),
-            ),
-          ),
-          icon: const Icon(Icons.receipt_long_outlined),
-          label: Text(context.tr('Shop orders')),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  ZonesScreen(repository: orders, shopId: shop.id),
-            ),
-          ),
-          icon: const Icon(Icons.local_shipping_outlined),
-          label: Text(context.tr('Delivery areas')),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  PaymentScreen(repository: orders, shopId: shop.id),
-            ),
-          ),
-          icon: const Icon(Icons.payments_outlined),
-          label: Text(context.tr('Payment options')),
-        ),
-      ],
-      const Divider(height: 32),
-      FilledButton.icon(
-        onPressed: _busy ? null : () => _edit(),
-        icon: const Icon(Icons.add_a_photo_outlined),
-        label: Text(context.tr('Add product')),
-      ),
-      for (final product in _products)
-        ListTile(
-          title: Text(product.name),
-          subtitle: Text(
-            '₦${product.price} · ${product.category}'
-            '${product.published ? '' : ' · ${context.tr('Hidden')}'}',
-          ),
-          onTap: _busy ? null : () => _edit(product),
-          trailing: IconButton(
-            tooltip: context.tr('Delete'),
-            onPressed: _busy ? null : () => _delete(product),
-            icon: const Icon(Icons.delete_outline_rounded),
-          ),
-        ),
-    ];
+    // Approved shops use ShopDashboard.
+    return const [];
   }
 }
 
-const _categories = [
-  'Food',
-  'Fashion',
-  'Books',
-  'Electronics',
-  'Beauty',
-  'Services',
-  'Other',
-];
+/// The shop name, what it sells and its WhatsApp number, for changing later.
+class _DetailsSheet extends StatefulWidget {
+  const _DetailsSheet({required this.shop});
 
-class _ProductDialog extends StatefulWidget {
-  const _ProductDialog({this.product});
-
-  final ShopProduct? product;
+  final Shop shop;
 
   @override
-  State<_ProductDialog> createState() => _ProductDialogState();
+  State<_DetailsSheet> createState() => _DetailsSheetState();
 }
 
-class _ProductDialogState extends State<_ProductDialog> {
+class _DetailsSheetState extends State<_DetailsSheet> {
   final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.product?.name);
-  late final _price = TextEditingController(
-    text: widget.product?.price.toString(),
-  );
-  late final _description = TextEditingController(
-    text: widget.product?.description,
-  );
-  late final _discount = TextEditingController(
-    text: (widget.product?.discount ?? 0) == 0
-        ? ''
-        : '${widget.product!.discount}',
-  );
-  late String _category = _categories.contains(widget.product?.category)
-      ? widget.product!.category
-      : 'Other';
-  late bool _published = widget.product?.published ?? true;
-  Photo? _photo;
-  String? _photoError;
+  late final _name = TextEditingController(text: widget.shop.name);
+  late final _bio = TextEditingController(text: widget.shop.bio);
+  late final _whatsapp = TextEditingController(text: widget.shop.whatsapp);
 
   @override
   void dispose() {
     _name.dispose();
-    _price.dispose();
-    _description.dispose();
-    _discount.dispose();
+    _bio.dispose();
+    _whatsapp.dispose();
     super.dispose();
   }
 
-  Future<void> _pick() async {
-    try {
-      final file = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1200,
-        imageQuality: 80,
-      );
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
-      final name = file.name.toLowerCase();
-      final extension = name.endsWith('.png')
-          ? 'png'
-          : name.endsWith('.webp')
-          ? 'webp'
-          : 'jpg';
-      if (!mounted) return;
-      setState(() {
-        final tooBig = bytes.length > 3 * 1024 * 1024;
-        _photo = tooBig ? null : Photo(bytes, extension);
-        _photoError = tooBig ? 'Choose a photo under 3 MB.' : null;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _photoError = 'We could not open that photo.');
-    }
-  }
-
-  void _save() {
-    if (!_form.currentState!.validate()) return;
-    final description = _description.text.trim();
-    Navigator.pop(context, (
-      ShopProduct(
-        id: widget.product?.id,
-        name: _name.text.trim(),
-        category: _category,
-        price: int.parse(_price.text.trim()),
-        description: description.isEmpty ? null : description,
-        imageUrl: widget.product?.imageUrl,
-        published: _published,
-        discount: int.tryParse(_discount.text.trim()) ?? 0,
-      ),
-      _photo,
-    ));
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final photo = _photo;
-    return AlertDialog(
-      scrollable: true,
-      title: Text(
-        context.tr(widget.product == null ? 'Add product' : 'Edit product'),
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(
+      24,
+      0,
+      24,
+      24 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.tr('Edit shop details'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            controller: _name,
+            maxLength: 60,
+            decoration: InputDecoration(labelText: context.tr('Shop name')),
+            validator: (value) => (value?.trim().isEmpty ?? true)
+                ? context.tr('Required')
+                : null,
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _bio,
+            maxLength: 200,
+            decoration: InputDecoration(
+              labelText: context.tr('What do you sell?'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _whatsapp,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(
+              labelText: context.tr('WhatsApp number'),
+            ),
+            validator: (value) => whatsappNumber(value ?? '') == null
+                ? context.tr('Enter a valid number')
+                : null,
+          ),
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              Navigator.pop(context, (
+                _name.text.trim(),
+                _bio.text.trim(),
+                whatsappNumber(_whatsapp.text)!,
+              ));
+            },
+            child: Text(context.tr('Save')),
+          ),
+        ],
       ),
-      content: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (photo != null)
-              Image.memory(photo.bytes, height: 120, fit: BoxFit.cover),
-            TextButton.icon(
-              onPressed: _pick,
-              icon: const Icon(Icons.photo_outlined),
-              label: Text(context.tr('Choose photo')),
-            ),
-            if (_photoError != null) Text(context.tr(_photoError!)),
-            TextFormField(
-              controller: _name,
-              maxLength: 80,
-              decoration: InputDecoration(labelText: context.tr('Product name')),
-              validator: (value) => (value?.trim().isEmpty ?? true)
-                  ? context.tr('Required')
-                  : null,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _price,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: context.tr('Price (₦)')),
-              validator: (value) {
-                final price = int.tryParse(value?.trim() ?? '');
-                return price == null || price <= 0 || price > 100000000
-                    ? context.tr('Enter a valid price')
-                    : null;
-              },
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _discount,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: context.tr('Discount % (optional)'),
-              ),
-              validator: (value) {
-                final text = value?.trim() ?? '';
-                final discount = int.tryParse(text);
-                return text.isEmpty ||
-                        (discount != null && discount >= 0 && discount <= 90)
-                    ? null
-                    : context.tr('Enter 0 to 90');
-              },
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: context.tr('Category')),
-              items: [
-                for (final category in _categories)
-                  DropdownMenuItem(value: category, child: Text(category)),
-              ],
-              onChanged: (value) => _category = value ?? 'Other',
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _description,
-              maxLength: 500,
-              maxLines: 3,
-              decoration: InputDecoration(labelText: context.tr('Description')),
-            ),
-            SwitchListTile(
-              value: _published,
-              onChanged: (value) => setState(() => _published = value),
-              title: Text(context.tr('Show in market')),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.tr('Cancel')),
-        ),
-        TextButton(onPressed: _save, child: Text(context.tr('Save'))),
-      ],
-    );
-  }
+    ),
+  );
 }
 
 /// Admin list of shops waiting for approval.
