@@ -411,4 +411,12 @@ const hausa = <String, String>{
   'Add student ID card photo': 'Saka hoton katin ɗalibi',
   'Add a photo of your student ID card.': 'Saka hoton katin ɗalibinka.',
   'Add your student details so your shop can be approved.': 'Saka bayananka na ɗalibi don a amince da shagonka.',
+  'See this shop on uni+flow': 'Duba wannan shagon a uni+flow',
+  'Anyone signed in to uni+flow can open this link.': 'Duk wanda ya shiga uni+flow zai iya buɗe wannan hanyar.',
+  'Copy link': 'Kwafi hanyar',
+  'Send on WhatsApp': 'Aika ta WhatsApp',
+  'More options': 'Ƙarin zaɓuka',
+  'Share shop': 'Raba shago',
+  'Share my shop': 'Raba shagona',
+  'That shop is not open right now.': 'Wannan shagon a rufe yake yanzu.',
 };

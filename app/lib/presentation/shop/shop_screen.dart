@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/language.dart';
 import '../enrolment/enrolment_repository.dart';
+import '../market/share_shop.dart';
 import '../orders/order_repository.dart';
 import '../orders/orders_screen.dart';
 import '../orders/payment_screen.dart';
@@ -462,6 +463,22 @@ class _MyShopScreenState extends State<MyShopScreen> {
                   '${until.day}/${until.month}/${until.year}'
             : context.tr('Your shop is hidden. Pay to show it again.'),
       ),
+      if (shop.live) ...[
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: () => showShareShop(
+              context,
+              shopId: shop.id,
+              name: shop.name,
+              photoUrl: shop.photoUrl,
+            ),
+            icon: const Icon(Icons.share_rounded, size: 18),
+            label: Text(context.tr('Share my shop')),
+          ),
+        ),
+      ],
       const SizedBox(height: 12),
       Text(context.tr('₦300 a month')),
       Wrap(

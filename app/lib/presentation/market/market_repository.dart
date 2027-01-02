@@ -51,6 +51,10 @@ class Product {
 
 abstract interface class MarketRepository {
   Future<List<Product>> products();
+
+  /// An open shop, or null if it is closed or does not exist. A shop with
+  /// nothing on sale yet is still found.
+  Future<Vendor?> vendor(String id);
   Future<Set<String>> favoriteIds();
   Future<void> setFavorite(String productId, bool favorite);
 }
@@ -89,6 +93,20 @@ class SupabaseMarketRepository implements MarketRepository {
           vendor: _vendor(row['vendors'] as Map<String, dynamic>, photos),
         ),
     ];
+  }
+
+  @override
+  Future<Vendor?> vendor(String id) async {
+    final row = await _client
+        .from('vendors')
+        .select('id, name, bio, whatsapp')
+        .eq('id', id)
+        .eq('status', 'approved')
+        .maybeSingle();
+    if (row == null) return null;
+    final live = await _client.rpc<List<dynamic>>('live_shop_ids');
+    if (!live.contains(id)) return null;
+    return _vendor(row, await _shopPhotos());
   }
 
   /// Asked for separately, so the market still loads on a database that does

@@ -17,6 +17,7 @@ import '../enrolment/review_screen.dart';
 import '../home/home_dashboard.dart';
 import '../market/market_repository.dart';
 import '../market/market_screen.dart';
+import '../market/shop_link.dart';
 import '../orders/cart_controller.dart';
 import '../orders/order_repository.dart';
 import '../orders/orders_screen.dart';
@@ -131,6 +132,10 @@ class _UniFlowShellState extends State<UniFlowShell> {
   @override
   void initState() {
     super.initState();
+    // Opened from a shared shop link.
+    if (ShopLink.pending != null && widget.market != null) {
+      _selectedIndex = _marketTab;
+    }
     // Check again when the student returns from the payment page.
     _lifecycle = AppLifecycleListener(onResume: _loadAccess);
     _loadAccess();

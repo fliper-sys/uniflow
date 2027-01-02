@@ -7,6 +7,7 @@ import 'core/config/app_config.dart';
 import 'l10n/language.dart';
 import 'presentation/auth/auth_callback_screen.dart';
 import 'presentation/auth/auth_gate.dart';
+import 'presentation/market/shop_link.dart';
 import 'presentation/onboarding/onboarding_screen.dart';
 import 'presentation/splash/splash_screen.dart';
 import 'theme/app_theme.dart';
@@ -18,6 +19,11 @@ Future<void> main() async {
   await ThemeController.load();
   await LanguageController.load();
   await OnboardingController.load();
+  try {
+    await ShopLink.load(Uri.base);
+  } catch (error) {
+    debugPrint('Could not read the shop link: $error');
+  }
 
   if (AppConfig.hasSupabaseConfig) {
     try {

@@ -10,6 +10,8 @@ import '../../theme/widgets.dart';
 import '../orders/cart_controller.dart';
 import '../orders/cart_screen.dart';
 import 'market_repository.dart';
+import 'share_shop.dart';
+import 'shop_link.dart';
 
 void _open(BuildContext context, Widget screen) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -27,11 +29,37 @@ class MarketScreen extends StatefulWidget {
 
 class _MarketScreenState extends State<MarketScreen> {
   late final MarketController _market = MarketController(widget.repository)
-    ..cart = widget.cart
-    ..load();
+    ..cart = widget.cart;
   String _query = '';
   String? _category;
   bool _cheapestFirst = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    await _market.load();
+    final shared = ShopLink.pending;
+    // Kept for next time if the market did not load.
+    if (shared == null || !mounted || _market.failed) return;
+    try {
+      final vendor = await widget.repository.vendor(shared);
+      await ShopLink.clear();
+      if (!mounted) return;
+      if (vendor == null) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.tr('That shop is not open right now.'))),
+        );
+        return;
+      }
+      _open(context, VendorScreen(market: _market, vendor: vendor));
+    } catch (_) {
+      // The link stays, to be tried again.
+    }
+  }
 
   @override
   void dispose() {
@@ -595,7 +623,10 @@ class _MarketPage extends StatelessWidget {
   const _MarketPage({
     required this.title,
     required this.children,
+    this.actions,
   });
+
+  final List<Widget>? actions;
 
   final String title;
   final List<Widget> children;
@@ -605,7 +636,7 @@ class _MarketPage extends StatelessWidget {
     return Theme(
       data: AppTheme.marketOf(context),
       child: Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: AppBar(title: Text(title), actions: actions),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -811,6 +842,18 @@ class _VendorScreenState extends State<VendorScreen> {
     ];
     return _MarketPage(
       title: vendor.name,
+      actions: [
+        IconButton(
+          tooltip: context.tr('Share shop'),
+          onPressed: () => showShareShop(
+            context,
+            shopId: vendor.id,
+            name: vendor.name,
+            photoUrl: vendor.photoUrl,
+          ),
+          icon: const Icon(Icons.share_rounded),
+        ),
+      ],
       children: [
         // The market theme starts below here, so take its colours from it.
         Center(

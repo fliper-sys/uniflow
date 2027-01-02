@@ -44,6 +44,9 @@ import 'package:uniflow/presentation/unibot/unibot_repository.dart';
 import 'package:uniflow/presentation/unibot/unibot_screen.dart';
 
 class _Market implements MarketRepository {
+  @override
+  Future<Vendor?> vendor(String id) async => _food;
+
   static const _food = Vendor(id: 'v1', name: 'Demo Kitchen', whatsapp: '1');
   static const _tech = Vendor(id: 'v2', name: 'Demo Gadgets');
 
@@ -556,6 +559,8 @@ void main() {
   shot('shop_apply', MyShopScreen(repository: _Shop(null)));
   shot('shop_pending', MyShopScreen(repository: _Shop('pending')));
   shot('shop_open', MyShopScreen(repository: _Shop('approved')));
+  shot('shop_share', MyShopScreen(repository: _Shop('approved')),
+      tap: 'Share my shop');
   shot('shop_applications', ShopApplicationsScreen(repository: _Shop(null)));
   shot('reports', ReportsScreen(repository: _Shop(null)));
   shot('report_vendor', OrdersScreen(repository: _Orders()),

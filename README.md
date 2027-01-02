@@ -86,3 +86,7 @@ Under Payment options, each vendor picks pay on delivery, pay before service, or
 ## Student details and reports
 
 Apply `202701020010_reports_applicants_monthly.sql`, redeploy `paystack-checkout` and release the app together: the older app cannot send shop applications once the migration is in. Applicants give their name, student ID number, department, level and a photo of their ID card, which only they and their institution's admins can see. Buyers and vendors can report each other from an order; admins read and close reports under Profile, Reports.
+
+## Sharing shops
+
+A shop page and My shop offer a link of the form `<app>/?shop=<id>`. It opens in the web app and shows that shop after sign-in. Android and iOS builds use `https://uniflow-app-amber.vercel.app` in links unless `--dart-define=APP_URL=...` is set; they do not yet open links themselves.
