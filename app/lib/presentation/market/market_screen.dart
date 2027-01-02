@@ -650,10 +650,7 @@ class _MarketPage extends StatelessWidget {
   const _MarketPage({
     required this.title,
     required this.children,
-    this.actions,
   });
-
-  final List<Widget>? actions;
 
   final String title;
   final List<Widget> children;
@@ -663,7 +660,7 @@ class _MarketPage extends StatelessWidget {
     return Theme(
       data: AppTheme.marketOf(context),
       child: Scaffold(
-        appBar: AppBar(title: Text(title), actions: actions),
+        appBar: AppBar(title: Text(title)),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),

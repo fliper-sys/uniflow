@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Links that open one shop, such as https://example.app/?shop=<id>.
+/// Links that open one shop, such as `https://example.app/?shop=<id>`.
 abstract final class ShopLink {
   static const _key = 'shared_shop';
   static final _id = RegExp(

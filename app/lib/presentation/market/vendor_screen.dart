@@ -23,10 +23,17 @@ class _VendorScreenState extends State<VendorScreen> {
   @override
   void initState() {
     super.initState();
-    _zones = widget.market.cart?.repository
-        .zones(widget.vendor.id)
-        // Delivery is a detail here; the page works without it.
-        .catchError((Object _) => <DeliveryZone>[]);
+    _zones = _loadZones();
+  }
+
+  Future<List<DeliveryZone>> _loadZones() async {
+    try {
+      return await widget.market.cart?.repository.zones(widget.vendor.id) ??
+          const [];
+    } catch (_) {
+      // Delivery is a detail here; the page works without it.
+      return const [];
+    }
   }
 
   Future<void> _message() => launchUrl(
